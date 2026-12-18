@@ -1,10 +1,10 @@
 {
-  "name": "@gimli01/ca-core",
-  "version": "0.0.0",
-  "description": "",
-  "author": "Daniel Park <daniel.park@endevors.io>",
-  "homepage": "",
-  "license": "ISC",
+  "name": "@gijun19/ca-core",
+  "version": "0.1.0",
+  "description": "Minimal, framework-agnostic building blocks for Domain-Driven Design and Clean Architecture in TypeScript.",
+  "author": "Daniel Park <danielparkk@gmail.com>",
+  "homepage": "https://github.com/gijun19/clean-architecture/tree/main/packages/ca-core#readme",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "types": "./dist/index.d.mts",
@@ -20,7 +20,8 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git@github.com-gimli01:gimli01/clean-architecture.git"
+    "url": "git+https://github.com/gijun19/clean-architecture.git",
+    "directory": "packages/ca-core"
   },
   "engines": {
     "node": ">=22.12"
@@ -36,5 +37,18 @@
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/gijun19/clean-architecture/issues"
+  },
+  "keywords": [
+    "clean-architecture",
+    "ddd",
+    "domain-driven-design",
+    "typescript",
+    "entity",
+    "value-object",
+    "result",
+    "use-case"
+  ]
 }

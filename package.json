@@ -1,12 +1,12 @@
 {
-  "name": "@gimli01/clean-architecture",
+  "name": "@gijun19/clean-architecture",
   "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git@github.com:gimli01/clean-architecture.git"
+    "url": "git+https://github.com/gijun19/clean-architecture.git"
   },
-  "homepage": "https://github.com/gimli01/clean-architecture",
+  "homepage": "https://github.com/gijun19/clean-architecture",
   "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=22.18"
@@ -24,8 +24,8 @@
     "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "commit": "cz",
     "changeset": "changeset",
-    "version": "changeset version",
-    "release:guard": "! ls .changeset/*.md | grep -qv README.md || (echo 'Pending changesets found: run pnpm version and commit before releasing.' && exit 1)",
+    "version-packages": "changeset version",
+    "release:guard": "! ls .changeset/*.md | grep -qv README.md || (echo 'Pending changesets found: run pnpm version-packages and commit before releasing.' && exit 1)",
     "release": "pnpm check && pnpm release:guard && changeset publish",
     "prepare": "husky"
   },
@@ -33,7 +33,7 @@
     "@changesets/cli": "^3.2.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@gimli01/eslint-config": "workspace:*",
+    "@gijun19/eslint-config": "workspace:*",
     "@types/node": "^24.19.5",
     "commitizen": "^6.1.0",
     "cz-conventional-changelog": "^6.1.3",
@@ -47,5 +47,7 @@
     "commitizen": {
       "path": "cz-conventional-changelog"
     }
-  }
+  },
+  "license": "MIT",
+  "author": "Daniel Park <danielparkk@gmail.com>"
 }

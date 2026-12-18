@@ -194,7 +194,7 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
-      '@gimli01/eslint-config':
+      '@gijun19/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config
       '@types/node':
