@@ -8,7 +8,7 @@ The project was started in late 2020, left dormant, and is being revived as a po
 
 pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
 
-- `packages/ca-core` — the library (`@gimli01/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM + CJS with type declarations. Zero runtime dependencies; keep it that way.
+- `packages/ca-core` — the library (`@gimli01/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM only, with type declarations. Do not add a CJS build: two copies of the classes in one process break `instanceof` checks such as `Entity.equals`. CommonJS consumers use `require()` of ESM, which Node 22.12+ supports. Zero runtime dependencies; keep it that way.
   - `domain/` — `Entity`, `UniqueEntityId`, `ValueObj`, `WatchedList`
   - `logic/` — `Result`, `Either`/`left`/`right`, `UseCaseError`, `AppError`
   - `infra/` — `BaseRepo`, `BaseMapper` (abstract contracts only)
@@ -37,7 +37,7 @@ pnpm check          # all of the above, same as CI
 
 Run one test file with `pnpm vitest run packages/ca-core/src/index.test.ts`. Tests live next to the source as `*.test.ts`. The only test so far is a smoke test of the public exports.
 
-After changing `ca-core`'s `package.json` exports or build config, validate the published shape from `packages/ca-core` with `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`.
+After changing `ca-core`'s `package.json` exports or build config, validate the published shape from `packages/ca-core` with `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`. The attw "CJS resolves to ESM" warning is expected for an ESM-only package.
 
 `pnpm commit` (Commitizen), `pnpm changeset`, and `changeset init` are interactive prompts and will hang in a non-interactive shell. Write commit messages and `.changeset/*.md` files directly instead.
 
@@ -50,7 +50,7 @@ After changing `ca-core`'s `package.json` exports or build config, validate the 
 - Prettier (`.prettierrc`): double quotes, 2 spaces, `es5` trailing commas, always-parens arrows. Formatting is Prettier's job; ESLint only reports code problems.
 - TypeScript 6, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` (use `import type` / `export type` for types). TypeScript is held at 6.0 because `typescript-eslint` does not support 7 yet.
 - `any` is a lint warning; avoid adding new ones in public signatures.
-- Publishing to npm is the maintainer's call. Do not publish or bump versions.
+- Publishing to npm is the maintainer's call. Do not publish or bump versions. `pnpm release` refuses to run while unconsumed changesets exist, so that a package is never published at its placeholder version.
 
 ## Known state as of the revival (Dec 2026)
 
