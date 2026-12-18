@@ -18,12 +18,12 @@ pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
   - `src/index.ts` — the entire public API; anything not exported here is not public
 - `packages/eslint-config` — shareable ESLint flat config (`@gimli01/eslint-config`). Plain ESM JavaScript, no build step. The root `eslint.config.js` consumes it through the workspace.
 - `tsconfig.base.json` — shared compiler options; each package extends it.
-- `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22 and 24.
+- `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22, 24, and 26.
 - `docs/pull_request_template.md`
 
 ## Commands
 
-Node 24 (`.nvmrc`), pnpm 12 (pinned in `packageManager`). Commitizen 6 needs Node 22.23.5+ or 24.22.3+; on an older 24.x pnpm reports an engine mismatch but everything still runs.
+Node 26 LTS (`.nvmrc`), pnpm 12 (pinned in `packageManager`). Commitizen 6 needs Node 22.23.5+, 24.22.3+, or 26.13.1+; on an older patch release pnpm reports an engine mismatch (`pnpm audit engines`).
 
 pnpm 12 enforces supply-chain policies on install. The one that bites is `minimumReleaseAge`: a lockfile entry published within the last day is rejected. Do not relax the policy. If an install fails on it after adding or updating a dependency, delete `pnpm-lock.yaml` and run `pnpm install` so resolution picks versions old enough to pass, or wait a day. Note that `pnpm clean` runs this repo's `clean` script, not pnpm's built-in lockfile cleaner.
 
