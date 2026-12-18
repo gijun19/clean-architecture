@@ -1,0 +1,75 @@
+# clean-architecture
+
+A TypeScript library of DDD / Clean Architecture building blocks (entities, value objects, results, use cases, repository and mapper contracts) for unopinionated Node backends such as Express. The library must stay framework-agnostic: no Express, ORM, or DI-container imports in `ca-core`.
+
+The project was started in late 2020, left dormant, and is being revived as a portfolio-quality open-source library. Judge changes by that bar: a small, correct, well-typed, well-tested, well-documented public API matters more than feature count.
+
+## Layout
+
+pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
+
+- `packages/ca-core` — the library (`@gimli01/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM + CJS with type declarations. Zero runtime dependencies; keep it that way.
+  - `domain/` — `Entity`, `UniqueEntityId`, `ValueObj`, `WatchedList`
+  - `logic/` — `Result`, `Either`/`left`/`right`, `UseCaseError`, `AppError`
+  - `infra/` — `BaseRepo`, `BaseMapper` (abstract contracts only)
+  - `interfaces/` — `BaseController`
+  - `@types/UseCase.ts` — the `UseCase` interface
+  - `util/shallowEqual.ts`
+  - `src/index.ts` — the entire public API; anything not exported here is not public
+- `packages/eslint-config` — shareable ESLint flat config (`@gimli01/eslint-config`). Plain ESM JavaScript, no build step. The root `eslint.config.js` consumes it through the workspace.
+- `tsconfig.base.json` — shared compiler options; each package extends it.
+- `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22 and 24.
+- `docs/pull_request_template.md`
+
+## Commands
+
+Node 24 (`.nvmrc`), pnpm 10 (pinned in `packageManager`).
+
+```sh
+pnpm install
+pnpm build          # tsdown in ca-core
+pnpm typecheck      # tsc --noEmit per package
+pnpm lint           # eslint . (does not fix; use pnpm lint:fix)
+pnpm format:check   # prettier; pnpm format to write
+pnpm test           # vitest run; pnpm test:watch for watch mode
+pnpm check          # all of the above, same as CI
+```
+
+Run one test file with `pnpm vitest run packages/ca-core/src/index.test.ts`. Tests live next to the source as `*.test.ts`. The only test so far is a smoke test of the public exports.
+
+After changing `ca-core`'s `package.json` exports or build config, validate the published shape from `packages/ca-core` with `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`.
+
+`pnpm commit` (Commitizen), `pnpm changeset`, and `changeset init` are interactive prompts and will hang in a non-interactive shell. Write commit messages and `.changeset/*.md` files directly instead.
+
+## Conventions
+
+- Commits follow the Commitizen / Conventional Commits format: `type(scope): subject`, for example `feat(ca-core): add Either exports`. `pnpm commit` gives the guided prompt; the husky `commit-msg` hook enforces the same rules with commitlint (`commitlint.config.js`).
+- The husky `pre-commit` hook runs `pnpm lint && pnpm format:check`.
+- Versions and changelogs come from Changesets, not from commit messages. A change to a published package needs a `.changeset/*.md` file. Never hand-edit `CHANGELOG.md` or package versions.
+- Prettier (`.prettierrc`): double quotes, 2 spaces, `es5` trailing commas, always-parens arrows. Formatting is Prettier's job; ESLint only reports code problems.
+- TypeScript 6, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` (use `import type` / `export type` for types). TypeScript is held at 6.0 because `typescript-eslint` does not support 7 yet.
+- `any` is a lint warning; avoid adding new ones in public signatures.
+- Publishing to npm is the maintainer's call. Do not publish or bump versions.
+
+## Known state as of the revival (Dec 2026)
+
+Delete entries as they are fixed.
+
+Correctness bugs in `ca-core`:
+
+- `Result` uses truthiness checks, so `Result.ok(0)`, `ok("")`, and `ok(false)` lose their value. It also uses one type parameter for both value and error.
+- `WatchedList` assigns the same array to `currentItems` and `initial`, so `add()` mutates the "initial" snapshot.
+- `ValueObj` freezes the caller's props object in place, and only shallowly.
+
+API problems:
+
+- `Domain`, `Infra`, `Interfaces` are exported as plain object constants, so `Domain.Entity<T>` cannot be used in a type position.
+- `Either`, `left`, `right` exist in `logic/Result.ts` but are not exported from `index.ts`.
+- `BaseRepo`, `BaseMapper`, `BaseController` declare their abstract methods `protected`, so callers cannot invoke them.
+- `packages/ca-core/README.md` documents imports (`App`, `Logic`, `util`) that do not exist.
+
+Packaging and hygiene:
+
+- No LICENSE file; `ca-core` says ISC while `eslint-config` says MIT.
+- npm scope and URLs say `gimli01`, but the git remote is `gijun19/clean-architecture`. `package.json` author fields carry an old work email.
+- Published versions are `alpha` prereleases made with Lerna. Changesets is configured but not in prerelease mode, and no changeset has been written for the tooling migration; decide the next version line before releasing.
