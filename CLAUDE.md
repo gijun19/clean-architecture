@@ -23,7 +23,11 @@ pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
 
 ## Commands
 
-Node 24 (`.nvmrc`), pnpm 10 (pinned in `packageManager`).
+Node 24 (`.nvmrc`), pnpm 12 (pinned in `packageManager`). Commitizen 6 needs Node 22.23.5+ or 24.22.3+; on an older 24.x pnpm reports an engine mismatch but everything still runs.
+
+pnpm 12 enforces supply-chain policies on install. The one that bites is `minimumReleaseAge`: a lockfile entry published within the last day is rejected. Do not relax the policy. If an install fails on it after adding or updating a dependency, delete `pnpm-lock.yaml` and run `pnpm install` so resolution picks versions old enough to pass, or wait a day. Note that `pnpm clean` runs this repo's `clean` script, not pnpm's built-in lockfile cleaner.
+
+Packages must be granted capabilities in `pnpm-workspace.yaml` under `permissions`. `tsdown` is denied its optional `skills` capability; nothing here needs it.
 
 ```sh
 pnpm install
@@ -43,7 +47,7 @@ After changing `ca-core`'s `package.json` exports or build config, validate the 
 
 ## Conventions
 
-- Commits follow the Commitizen / Conventional Commits format: `type(scope): subject`, for example `feat(ca-core): add Either exports`. `pnpm commit` gives the guided prompt; the husky `commit-msg` hook enforces the same rules with commitlint (`commitlint.config.js`).
+- Commits follow the Commitizen / Conventional Commits format: `type(scope): subject`, for example `feat(ca-core): add Either exports`. `pnpm commit` gives the guided prompt (Commitizen with `cz-conventional-changelog`); the husky `commit-msg` hook checks every message with commitlint (`commitlint.config.js`).
 - The husky `pre-commit` hook runs `pnpm lint && pnpm format:check`.
 - Versioning is strict [Semantic Versioning](https://semver.org), managed by Changesets rather than commit messages. A change to a published package needs a `.changeset/*.md` file naming the bump: `patch` for fixes, `minor` for backwards-compatible additions, `major` for breaking changes. While a package is at `0.y.z`, breaking changes bump `minor` and everything else bumps `patch`. Never hand-edit `CHANGELOG.md` or package versions.
 - Version history starts at `0.1.0`. The Lerna-era `1.0.0-alpha.*` (`ca-core`) and `0.2.0-alpha.0` (`eslint-config`) releases and their git tags are abandoned; ignore them.
