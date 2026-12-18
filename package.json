@@ -7,7 +7,7 @@
     "url": "git@github.com:gimli01/clean-architecture.git"
   },
   "homepage": "https://github.com/gimli01/clean-architecture",
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=22.18"
   },
@@ -33,20 +33,19 @@
     "@changesets/cli": "^3.2.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@commitlint/cz-commitlint": "^21.3.0",
     "@gimli01/eslint-config": "workspace:*",
     "@types/node": "^24.19.5",
-    "commitizen": "^4.3.2",
+    "commitizen": "^6.1.0",
+    "cz-conventional-changelog": "^6.1.3",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
-    "inquirer": "^12.11.1",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
   "config": {
     "commitizen": {
-      "path": "@commitlint/cz-commitlint"
+      "path": "cz-conventional-changelog"
     }
   }
 }
