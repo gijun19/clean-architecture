@@ -70,7 +70,7 @@ The [`ca-core` guide](./packages/ca-core/README.md) walks through a complete fea
 
 The library is pre-1.0 and the API may still change between minor versions. It follows [Semantic Versioning](https://semver.org); while the version is `0.y.z`, a breaking change bumps the minor version. Version `0.1.0` is the first release under the `@gijun19` scope and has not been published to npm yet.
 
-Test coverage is thin and is the next area of work.
+Every building block is covered by behavioural tests, and the usage guide in the `ca-core` README runs as a test, so the documented examples cannot drift from the code.
 
 ## Development
 

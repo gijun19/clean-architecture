@@ -36,10 +36,11 @@ pnpm typecheck      # tsc --noEmit per package
 pnpm lint           # eslint . (does not fix; use pnpm lint:fix)
 pnpm format:check   # prettier; pnpm format to write
 pnpm test           # vitest run; pnpm test:watch for watch mode
-pnpm check          # all of the above, same as CI
+pnpm test:coverage  # tests with v8 coverage; fails below 100%
+pnpm check          # build, typecheck, lint, format check, test:coverage; same as CI
 ```
 
-Run one test file with `pnpm vitest run packages/ca-core/src/index.test.ts`. Tests live next to the source as `*.test.ts`. The only test so far is a smoke test of the public exports.
+Run one test file with `pnpm vitest run packages/ca-core/src/logic/Result.test.ts`. Tests live next to the source as `*.test.ts`, one file per building block. Coverage thresholds are 100% for statements, branches, functions and lines (`vitest.config.ts`); new code needs tests to keep `pnpm check` green. Type-level behaviour is asserted with `expectTypeOf`, which is only enforced by `pnpm typecheck`, not by `vitest run`.
 
 After changing `ca-core`'s `package.json` exports or build config, validate the published shape from `packages/ca-core` with `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`. The attw "CJS resolves to ESM" warning is expected for an ESM-only package.
 
@@ -67,13 +68,12 @@ After changing `ca-core`'s `package.json` exports or build config, validate the 
 
 ## README examples
 
-The examples in `README.md` and `packages/ca-core/README.md` were typechecked and executed when written. When the public API changes, re-verify them: copy the snippets into a temporary file under `packages/ca-core/src/`, importing from `@gijun19/ca-core` (the package can import itself after `pnpm build`), run `pnpm typecheck` and `node` on it, then delete it. Avoid TypeScript parameter properties in examples; Node's type stripping rejects them.
+The "registering a user" guide in `packages/ca-core/README.md` is duplicated as an executable test in `packages/ca-core/src/examples/register-user.test.ts`. Change the two together. The short example in the root `README.md` and the `WatchedList` snippet are not covered by that test; re-verify them by hand when the API changes. Avoid TypeScript parameter properties in examples; Node's type stripping rejects them.
 
 ## Known state
 
 Delete entries as they are fixed.
 
-- Tests: only a smoke test of the public exports exists. Behavioural tests for every building block are the next piece of work; none of the design decisions above is covered yet.
 - `0.1.0` is unpublished. Whether the `@gijun19` npm scope is available to the maintainer is unconfirmed.
-- No coverage reporting and no automated release workflow.
+- No automated release workflow.
 - `main` requires one approving review, which a solo maintainer cannot give; merges have used the admin bypass.
