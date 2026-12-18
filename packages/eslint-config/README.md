@@ -1,4 +1,4 @@
-# `@gimli01/eslint-config` 🚀
+# `@gijun19/eslint-config` 🚀
 
 A simple, shareable ESLint flat configuration for NodeJS and TypeScript.
 
@@ -11,7 +11,7 @@ Requires ESLint 10 or later.
 ```js
 // eslint.config.js
 import { defineConfig } from "eslint/config";
-import config from "@gimli01/eslint-config";
+import config from "@gijun19/eslint-config";
 
 export default defineConfig([config]);
 ```
