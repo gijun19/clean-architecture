@@ -45,7 +45,8 @@ After changing `ca-core`'s `package.json` exports or build config, validate the 
 
 - Commits follow the Commitizen / Conventional Commits format: `type(scope): subject`, for example `feat(ca-core): add Either exports`. `pnpm commit` gives the guided prompt; the husky `commit-msg` hook enforces the same rules with commitlint (`commitlint.config.js`).
 - The husky `pre-commit` hook runs `pnpm lint && pnpm format:check`.
-- Versions and changelogs come from Changesets, not from commit messages. A change to a published package needs a `.changeset/*.md` file. Never hand-edit `CHANGELOG.md` or package versions.
+- Versioning is strict [Semantic Versioning](https://semver.org), managed by Changesets rather than commit messages. A change to a published package needs a `.changeset/*.md` file naming the bump: `patch` for fixes, `minor` for backwards-compatible additions, `major` for breaking changes. While a package is at `0.y.z`, breaking changes bump `minor` and everything else bumps `patch`. Never hand-edit `CHANGELOG.md` or package versions.
+- Version history starts at `0.1.0`. The Lerna-era `1.0.0-alpha.*` (`ca-core`) and `0.2.0-alpha.0` (`eslint-config`) releases and their git tags are abandoned; ignore them.
 - Prettier (`.prettierrc`): double quotes, 2 spaces, `es5` trailing commas, always-parens arrows. Formatting is Prettier's job; ESLint only reports code problems.
 - TypeScript 6, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` (use `import type` / `export type` for types). TypeScript is held at 6.0 because `typescript-eslint` does not support 7 yet.
 - `any` is a lint warning; avoid adding new ones in public signatures.
@@ -72,4 +73,4 @@ Packaging and hygiene:
 
 - No LICENSE file; `ca-core` says ISC while `eslint-config` says MIT.
 - npm scope and URLs say `gimli01`, but the git remote is `gijun19/clean-architecture`. `package.json` author fields carry an old work email.
-- Published versions are `alpha` prereleases made with Lerna. Changesets is configured but not in prerelease mode, and no changeset has been written for the tooling migration; decide the next version line before releasing.
+- The abandoned `1.0.0-alpha.*` releases of `ca-core` are still on npm and sort above `0.x`. They should be deprecated on npm when `0.1.0` is published.
