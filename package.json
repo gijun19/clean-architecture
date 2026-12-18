@@ -1,40 +1,49 @@
 {
   "name": "@gimli01/clean-architecture",
   "private": true,
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "git@github.com:gimli01/clean-architecture.git"
   },
   "homepage": "https://github.com/gimli01/clean-architecture",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "build:all": "lerna run build",
-    "build:ca-core": "lerna run build --scope @gimli01/ca-core",
-    "build:eslint-config": "lerna run build --scope @gimli01/eslint-config",
-    "clean:all": "lerna run clean",
-    "clean:ca-core": "lerna run clean --scope @gimli01/ca-core",
-    "clean:eslint-config": "lerna run clean --scope @gimli01/eslint-config",
-    "lint:all": "lerna run lint",
-    "lint:commit": "commitlint -e $GIT_PARAMS -V"
+    "build": "pnpm -r build",
+    "clean": "pnpm -r clean",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "commit": "cz",
+    "changeset": "changeset",
+    "prepare": "husky"
   },
   "devDependencies": {
-    "@commitlint/cli": "^11.0.0",
-    "@commitlint/config-conventional": "^11.0.0",
-    "@commitlint/format": "^11.0.0",
-    "@qiwi/multi-semantic-release": "^3.8.5",
-    "@typescript-eslint/eslint-plugin": "^4.8.1",
-    "@typescript-eslint/parser": "^4.8.1",
-    "commitlint": "^11.0.0",
-    "eslint": "^7.13.0",
-    "eslint-config-prettier": "^6.15.0",
-    "eslint-plugin-prettier": "^3.1.4",
-    "husky": "^4.3.0",
-    "lerna": "^3.22.1",
-    "prettier": "^2.1.2",
-    "typescript": "^4.0.3"
+    "@changesets/cli": "^3.2.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/cz-commitlint": "^21.3.0",
+    "@gimli01/eslint-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "commitizen": "^4.3.2",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "inquirer": "^12.11.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
-  "commitlint": {
-    "extends": [
-      "@commitlint/config-conventional"
-    ]
+  "config": {
+    "commitizen": {
+      "path": "@commitlint/cz-commitlint"
+    }
   }
 }

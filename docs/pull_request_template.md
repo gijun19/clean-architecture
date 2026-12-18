@@ -4,7 +4,7 @@
 
 **Please read the following very carefully!** Not doing so may result in your PR being delayed.
 
-The title of the PR - *not referring to Pull Request Information* - must be in the following format before it is reviewed:
+The title of the PR - _not referring to Pull Request Information_ - must be in the following format before it is reviewed:
 
 If this is a WIP, format like this: `(WIP) Short description of my PR #123`.
 

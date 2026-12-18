@@ -18,9 +18,7 @@ const shallowEqualObjects = (
     return false;
   }
 
-  for (let i = 0; i < len; i++) {
-    const key = aKeys[i];
-
+  for (const key of aKeys) {
     if (
       objA[key] !== objB[key] ||
       !Object.prototype.hasOwnProperty.call(objB, key)
