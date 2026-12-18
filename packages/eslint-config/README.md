@@ -6,7 +6,7 @@ It bundles `@eslint/js` recommended rules, `typescript-eslint` recommended rules
 
 ## Usage
 
-Requires ESLint 9 or later (flat config).
+Requires ESLint 10 or later.
 
 ```js
 // eslint.config.js

@@ -25,7 +25,8 @@
     "commit": "cz",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "pnpm check && changeset publish",
+    "release:guard": "! ls .changeset/*.md | grep -qv README.md || (echo 'Pending changesets found: run pnpm version and commit before releasing.' && exit 1)",
+    "release": "pnpm check && pnpm release:guard && changeset publish",
     "prepare": "husky"
   },
   "devDependencies": {
