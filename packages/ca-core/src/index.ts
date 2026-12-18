@@ -1,4 +1,4 @@
-import { UseCase } from "./@types/UseCase";
+import type { UseCase } from "./@types/UseCase";
 import { Entity, UniqueEntityId, ValueObj, WatchedList } from "./domain";
 import { BaseRepo } from "./infra/BaseRepo";
 import { BaseMapper } from "./infra/BaseMapper";
@@ -11,13 +11,9 @@ import { shallowEqualArrays, shallowEqualObjects } from "./util/shallowEqual";
 /**
  * Export `@types`, `logic`, `util`
  */
-export {
-  UseCase,
-  Result,
-  UseCaseError,
-  shallowEqualObjects,
-  shallowEqualArrays,
-};
+export type { UseCase };
+
+export { Result, UseCaseError, shallowEqualObjects, shallowEqualArrays };
 
 export { AppErrors };
 

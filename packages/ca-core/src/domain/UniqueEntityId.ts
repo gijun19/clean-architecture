@@ -1,9 +1,7 @@
-import { v4 } from "uuid";
-
 export class UniqueEntityId {
   public readonly value: string;
   constructor(value?: string) {
-    this.value = value ? value : v4();
+    this.value = value ? value : crypto.randomUUID();
   }
 
   equals(uuid: UniqueEntityId): boolean {
