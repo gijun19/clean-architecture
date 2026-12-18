@@ -8,15 +8,15 @@ The project was started in late 2020, left dormant, and is being revived as a po
 
 pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
 
-- `packages/ca-core` — the library (`@gimli01/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM only, with type declarations. Do not add a CJS build: two copies of the classes in one process break `instanceof` checks such as `Entity.equals`. CommonJS consumers use `require()` of ESM, which Node 22.12+ supports. Zero runtime dependencies; keep it that way.
+- `packages/ca-core` — the library (`@gijun19/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM only, with type declarations. Do not add a CJS build: two copies of the classes in one process break `instanceof` checks such as `Entity.equals`. CommonJS consumers use `require()` of ESM, which Node 22.12+ supports. Zero runtime dependencies; keep it that way.
   - `domain/` — `Entity`, `UniqueEntityId`, `ValueObj`, `WatchedList`
   - `logic/` — `Result`, `Either`/`left`/`right`, `UseCaseError`, `AppError`
   - `infra/` — `BaseRepo`, `BaseMapper` (abstract contracts only)
   - `interfaces/` — `BaseController`
   - `@types/UseCase.ts` — the `UseCase` interface
   - `util/shallowEqual.ts`
-  - `src/index.ts` — the entire public API; anything not exported here is not public
-- `packages/eslint-config` — shareable ESLint flat config (`@gimli01/eslint-config`). Plain ESM JavaScript, no build step. The root `eslint.config.js` consumes it through the workspace.
+  - `src/index.ts` — the entire public API; anything not exported here is not public. Every building block is a flat named export. `Domain`, `Infra` and `Interfaces` group the same classes as plain objects, which work as values but not as type names.
+- `packages/eslint-config` — shareable ESLint flat config (`@gijun19/eslint-config`). Plain ESM JavaScript, no build step. The root `eslint.config.js` consumes it through the workspace.
 - `tsconfig.base.json` — shared compiler options; each package extends it.
 - `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22, 24, and 26.
 - `docs/pull_request_template.md`
@@ -50,31 +50,30 @@ After changing `ca-core`'s `package.json` exports or build config, validate the 
 - Commits follow the Commitizen / Conventional Commits format: `type(scope): subject`, for example `feat(ca-core): add Either exports`. `pnpm commit` gives the guided prompt (Commitizen with `cz-conventional-changelog`); the husky `commit-msg` hook checks every message with commitlint (`commitlint.config.js`).
 - The husky `pre-commit` hook runs `pnpm lint && pnpm format:check`.
 - Versioning is strict [Semantic Versioning](https://semver.org), managed by Changesets rather than commit messages. A change to a published package needs a `.changeset/*.md` file naming the bump: `patch` for fixes, `minor` for backwards-compatible additions, `major` for breaking changes. While a package is at `0.y.z`, breaking changes bump `minor` and everything else bumps `patch`. Never hand-edit `CHANGELOG.md` or package versions.
-- Version history starts at `0.1.0`. The Lerna-era `1.0.0-alpha.*` (`ca-core`) and `0.2.0-alpha.0` (`eslint-config`) releases and their git tags are abandoned; ignore them.
+- Both packages are at `0.1.0`, the first release under the `@gijun19` scope; it has not been published to npm. The Lerna-era releases under the old `@gimli01` scope (`ca-core` `1.0.0-alpha.*`, `eslint-config` `0.2.0-alpha.0`) and their git tags are abandoned; ignore them.
 - Prettier (`.prettierrc`): double quotes, 2 spaces, `es5` trailing commas, always-parens arrows. Formatting is Prettier's job; ESLint only reports code problems.
 - TypeScript 6, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` (use `import type` / `export type` for types). TypeScript is held at 6.0 because `typescript-eslint` does not support 7 yet.
 - `any` is a lint warning; avoid adding new ones in public signatures.
-- Publishing to npm is the maintainer's call. Do not publish or bump versions. `pnpm release` refuses to run while unconsumed changesets exist, so that a package is never published at its placeholder version.
+- Publishing to npm is the maintainer's call. Do not publish or bump versions. `pnpm version-packages` (`changeset version`) consumes pending changesets and writes versions and changelogs; `pnpm release` publishes, and refuses to run while unconsumed changesets exist.
 
-## Known state as of the revival (Dec 2026)
+## Design decisions to preserve
+
+- `Result<T, E = string>` has separate value and error types. `ok` returns `Result<U, never>` and `fail` returns `Result<never, E>` so that both are assignable to one declared return type. Presence is tested against `undefined`, never truthiness.
+- `Entity.equals` and `ValueObj.equals` require the same concrete class (`constructor` identity), not just a matching id or props.
+- `ValueObj` freezes a copy of its props, not the caller's object. Equality is one level deep: primitives by value, `Date` by timestamp, nested `ValueObj` by `equals`, everything else by reference.
+- `WatchedList` copies its initial items, and only reports an item as removed if it was in the initial set.
+- `Left` and `Right` carry a `kind` discriminant; without it `isLeft()` / `isRight()` narrowing collapses to `never` when the two type arguments are compatible.
+- Abstract methods on `BaseRepo`, `BaseMapper` and `BaseController` are `public`, so the base types work as dependency-inversion ports.
+
+## README examples
+
+The examples in `README.md` and `packages/ca-core/README.md` were typechecked and executed when written. When the public API changes, re-verify them: copy the snippets into a temporary file under `packages/ca-core/src/`, importing from `@gijun19/ca-core` (the package can import itself after `pnpm build`), run `pnpm typecheck` and `node` on it, then delete it. Avoid TypeScript parameter properties in examples; Node's type stripping rejects them.
+
+## Known state
 
 Delete entries as they are fixed.
 
-Correctness bugs in `ca-core`:
-
-- `Result` uses truthiness checks, so `Result.ok(0)`, `ok("")`, and `ok(false)` lose their value. It also uses one type parameter for both value and error.
-- `WatchedList` assigns the same array to `currentItems` and `initial`, so `add()` mutates the "initial" snapshot.
-- `ValueObj` freezes the caller's props object in place, and only shallowly.
-
-API problems:
-
-- `Domain`, `Infra`, `Interfaces` are exported as plain object constants, so `Domain.Entity<T>` cannot be used in a type position.
-- `Either`, `left`, `right` exist in `logic/Result.ts` but are not exported from `index.ts`.
-- `BaseRepo`, `BaseMapper`, `BaseController` declare their abstract methods `protected`, so callers cannot invoke them.
-- `packages/ca-core/README.md` documents imports (`App`, `Logic`, `util`) that do not exist.
-
-Packaging and hygiene:
-
-- No LICENSE file; `ca-core` says ISC while `eslint-config` says MIT.
-- npm scope and URLs say `gimli01`, but the git remote is `gijun19/clean-architecture`. `package.json` author fields carry an old work email.
-- The abandoned `1.0.0-alpha.*` releases of `ca-core` are still on npm and sort above `0.x`. They should be deprecated on npm when `0.1.0` is published.
+- Tests: only a smoke test of the public exports exists. Behavioural tests for every building block are the next piece of work; none of the design decisions above is covered yet.
+- `0.1.0` is unpublished. Whether the `@gijun19` npm scope is available to the maintainer is unconfirmed.
+- No coverage reporting and no automated release workflow.
+- `main` requires one approving review, which a solo maintainer cannot give; merges have used the admin bypass.
