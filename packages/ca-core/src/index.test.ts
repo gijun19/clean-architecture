@@ -1,43 +1,50 @@
 import { describe, expect, it } from "vitest";
-import * as caCore from "./index";
+import * as adapters from "./adapters/index";
+import * as errors from "./errors/index";
+import * as events from "./events/index";
+import * as core from "./index";
+import * as watchedList from "./watched-list/index";
 
-// Smoke test only: proves the test runner and the public entry point work.
-// Behavioural tests for each building block are still to be written.
+/**
+ * Pins the public surface of every entry point. A failure here means the
+ * public API changed: update the README, the changelog and this list
+ * together.
+ */
 describe("public API", () => {
-  it("exposes the documented exports", () => {
-    expect(Object.keys(caCore).sort()).toEqual([
-      "AppErrors",
-      "BaseController",
-      "BaseMapper",
-      "BaseRepo",
-      "Domain",
+  it("core exports the bare bones", () => {
+    expect(Object.keys(core).sort()).toEqual([
+      "AggregateRoot",
+      "AppError",
       "Entity",
-      "Infra",
-      "Interfaces",
-      "Left",
+      "Fail",
+      "Guard",
+      "Id",
+      "Ok",
       "Result",
-      "Right",
-      "UniqueEntityId",
-      "UseCaseError",
-      "ValueObj",
-      "WatchedList",
-      "left",
-      "right",
-      "shallowEqualArrays",
-      "shallowEqualObjects",
+      "ValueObject",
     ]);
   });
 
-  it("exposes the same classes through the layer namespaces", () => {
-    expect(caCore.Domain.Entity).toBe(caCore.Entity);
-    expect(caCore.Infra.BaseRepo).toBe(caCore.BaseRepo);
-    expect(caCore.Interfaces.BaseController).toBe(caCore.BaseController);
+  it("/events exports the dispatcher", () => {
+    expect(Object.keys(events)).toEqual(["EventDispatcher"]);
   });
 
-  it("generates a UUID for a new UniqueEntityId", () => {
-    const id = new caCore.UniqueEntityId();
-    expect(id.value).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-    );
+  it("/errors exports the common failures", () => {
+    expect(Object.keys(errors).sort()).toEqual([
+      "ConflictError",
+      "ForbiddenError",
+      "NotFoundError",
+      "UnauthorizedError",
+      "UnexpectedError",
+      "ValidationError",
+    ]);
+  });
+
+  it("/watched-list exports WatchedList", () => {
+    expect(Object.keys(watchedList)).toEqual(["WatchedList"]);
+  });
+
+  it("/adapters exports only types", () => {
+    expect(Object.keys(adapters)).toEqual([]);
   });
 });

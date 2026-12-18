@@ -4,29 +4,24 @@
  * one, change the other.
  */
 import { describe, expect, it } from "vitest";
+import type { Controller, Mapper } from "../adapters/index";
+import { ConflictError, ValidationError } from "../errors/index";
+import { EventDispatcher } from "../events/index";
 import {
-  BaseController,
-  BaseMapper,
-  BaseRepo,
-  Entity,
+  AggregateRoot,
+  Guard,
+  Id,
   Result,
-  UniqueEntityId,
-  UseCaseError,
-  ValueObj,
-  left,
-  right,
-  type Either,
+  ValueObject,
+  type DomainEvent,
+  type Repository,
   type UseCase,
 } from "../index";
 
 // 1. Value object
-interface EmailProps {
-  value: string;
-}
-
-class Email extends ValueObj<EmailProps> {
-  private constructor(props: EmailProps) {
-    super(props);
+class Email extends ValueObject<{ value: string }> {
+  private constructor(value: string) {
+    super({ value });
   }
 
   get value(): string {
@@ -34,22 +29,36 @@ class Email extends ValueObj<EmailProps> {
   }
 
   static create(raw: string): Result<Email> {
-    const value = raw.trim().toLowerCase();
-    if (!value.includes("@")) {
-      return Result.fail(`"${raw}" is not a valid email address`);
-    }
-    return Result.ok(new Email({ value }));
+    return Guard.notEmpty(raw, "email")
+      .map((value) => value.trim().toLowerCase())
+      .andThen((value) =>
+        value.includes("@")
+          ? Result.ok(new Email(value))
+          : Result.fail(`"${raw}" is not a valid email address`)
+      );
   }
 }
 
-// 2. Entity
+// 2. Aggregate and its event
+class UserRegistered implements DomainEvent {
+  readonly name = "user.registered";
+  readonly occurredAt = new Date();
+  readonly aggregateId: Id<"User">;
+  readonly email: string;
+
+  constructor(user: User) {
+    this.aggregateId = user.id;
+    this.email = user.email.value;
+  }
+}
+
 interface UserProps {
   email: Email;
   name: string;
 }
 
-class User extends Entity<UserProps> {
-  private constructor(props: UserProps, id?: UniqueEntityId) {
+class User extends AggregateRoot<UserProps, "User"> {
+  private constructor(props: UserProps, id?: Id<"User">) {
     super(props, id);
   }
 
@@ -57,51 +66,70 @@ class User extends Entity<UserProps> {
     return this.props.email;
   }
 
-  static create(props: UserProps, id?: UniqueEntityId): User {
+  get name(): string {
+    return this.props.name;
+  }
+
+  /** A new user: gets a fresh id and records that it happened. */
+  static register(props: UserProps): User {
+    const user = new User(props);
+    user.record(new UserRegistered(user));
+    return user;
+  }
+
+  /** An existing user loaded from storage: no event. */
+  static restore(props: UserProps, id: Id<"User">): User {
     return new User(props, id);
+  }
+
+  rename(name: string): Result<void> {
+    const checked = Guard.notEmpty(name, "name");
+    if (checked.isFail) return checked;
+
+    this.props.name = checked.value.trim();
+    return Result.ok();
   }
 }
 
 // 3. Repository contract
-abstract class UserRepo extends BaseRepo<User> {
-  abstract findByEmail(email: Email): Promise<User | null>;
+interface UserRepository extends Repository<User> {
+  findByEmail(email: Email): Promise<User | null>;
 }
 
 // 4. Use case
-class InvalidEmailError extends UseCaseError {}
-
-class EmailTakenError extends UseCaseError {
-  constructor(email: string) {
-    super(`${email} is already registered`);
-  }
-}
-
-interface RegisterUserDto {
+interface RegisterUserInput {
   email: string;
   name: string;
 }
 
-type RegisterUserResult = Either<InvalidEmailError | EmailTakenError, User>;
+type RegisterUserOutput = Result<User, ValidationError | ConflictError>;
 
-class RegisterUser implements UseCase<RegisterUserDto, RegisterUserResult> {
-  private readonly users: UserRepo;
+class RegisterUser implements UseCase<RegisterUserInput, RegisterUserOutput> {
+  private readonly users: UserRepository;
+  private readonly events: EventDispatcher;
 
-  constructor(users: UserRepo) {
+  constructor(users: UserRepository, events: EventDispatcher) {
     this.users = users;
+    this.events = events;
   }
 
-  async execute(dto: RegisterUserDto): Promise<RegisterUserResult> {
-    const email = Email.create(dto.email);
-    if (email.isFailure || !email.value) {
-      return left(new InvalidEmailError(email.error ?? "Invalid email"));
+  async execute(input: RegisterUserInput): Promise<RegisterUserOutput> {
+    const email = Email.create(input.email);
+    if (email.isFail) {
+      return Result.fail(new ValidationError(email.error));
     }
 
     if (await this.users.findByEmail(email.value)) {
-      return left(new EmailTakenError(email.value.value));
+      return Result.fail(
+        new ConflictError(`${email.value.value} is already registered`)
+      );
     }
 
-    const user = User.create({ email: email.value, name: dto.name });
-    return right(await this.users.saveOne(user));
+    const user = User.register({ email: email.value, name: input.name });
+    await this.users.save(user);
+    await this.events.dispatchFrom(user);
+
+    return Result.ok(user);
   }
 }
 
@@ -112,45 +140,39 @@ interface UserRow {
   name: string;
 }
 
-class UserMapper extends BaseMapper<User, UserRow> {
+class UserMapper implements Mapper<User, UserRow> {
   toPersistence(user: User): UserRow {
-    return {
-      id: user.uuid.value,
-      email: user.email.value,
-      name: user.props.name,
-    };
+    return { id: user.id.value, email: user.email.value, name: user.name };
   }
 
   toDomain(row: UserRow): User {
-    const email = Email.create(row.email);
-    if (!email.value) throw new Error(`Corrupt user row ${row.id}`);
-    return User.create(
-      { email: email.value, name: row.name },
-      new UniqueEntityId(row.id)
+    return User.restore(
+      { email: Email.create(row.email).unwrap(), name: row.name },
+      new Id(row.id)
     );
   }
 }
 
-class InMemoryUserRepo extends UserRepo {
+class InMemoryUserRepository implements UserRepository {
   private readonly rows = new Map<string, UserRow>();
   private readonly mapper = new UserMapper();
 
-  async exists(user: User): Promise<boolean> {
-    return this.rows.has(user.uuid.value);
-  }
-
-  async saveOne(user: User): Promise<User> {
-    this.rows.set(user.uuid.value, this.mapper.toPersistence(user));
-    return user;
-  }
-
-  async saveMany(users: User[]): Promise<User[]> {
-    return Promise.all(users.map((user) => this.saveOne(user)));
+  async findById(id: Id<"User">): Promise<User | null> {
+    const row = this.rows.get(id.value);
+    return row ? this.mapper.toDomain(row) : null;
   }
 
   async findByEmail(email: Email): Promise<User | null> {
     const row = [...this.rows.values()].find((r) => r.email === email.value);
     return row ? this.mapper.toDomain(row) : null;
+  }
+
+  async save(user: User): Promise<void> {
+    this.rows.set(user.id.value, this.mapper.toPersistence(user));
+  }
+
+  async delete(id: Id<"User">): Promise<void> {
+    this.rows.delete(id.value);
   }
 }
 
@@ -160,56 +182,64 @@ interface HttpResponse {
   body: unknown;
 }
 
-class RegisterUserController extends BaseController<
-  RegisterUserDto,
+class RegisterUserController implements Controller<
+  RegisterUserInput,
   HttpResponse
 > {
   private readonly registerUser: RegisterUser;
 
   constructor(registerUser: RegisterUser) {
-    super();
     this.registerUser = registerUser;
   }
 
-  async execute(dto: RegisterUserDto): Promise<HttpResponse> {
-    const result = await this.registerUser.execute(dto);
+  async handle(input: RegisterUserInput): Promise<HttpResponse> {
+    const result = await this.registerUser.execute(input);
 
-    if (result.isLeft()) {
-      const status = result.value instanceof EmailTakenError ? 409 : 400;
-      return { status, body: { error: result.value.message } };
+    if (result.isFail) {
+      const status = result.error instanceof ConflictError ? 409 : 400;
+      return { status, body: { error: result.error.message } };
     }
 
-    return { status: 201, body: { id: result.value.uuid.value } };
+    return { status: 201, body: { id: result.value.id.value } };
   }
 }
 
 describe("README guide: registering a user", () => {
   const setup = () => {
-    const repo = new InMemoryUserRepo();
-    const controller = new RegisterUserController(new RegisterUser(repo));
-    return { repo, controller };
+    const users = new InMemoryUserRepository();
+    const events = new EventDispatcher();
+    const welcomed: string[] = [];
+    events.on<UserRegistered>("user.registered", (event) => {
+      welcomed.push(event.email);
+    });
+    const controller = new RegisterUserController(
+      new RegisterUser(users, events)
+    );
+    return { users, controller, welcomed };
   };
 
-  it("registers a new user and normalises the email", async () => {
-    const { repo, controller } = setup();
+  it("registers a new user, normalises the email and publishes the event", async () => {
+    const { users, controller, welcomed } = setup();
 
-    const response = await controller.execute({
+    const response = await controller.handle({
       email: "  Ada@Example.com ",
       name: "Ada",
     });
 
     expect(response.status).toBe(201);
-    const email = Email.create("ada@example.com").value!;
-    const stored = await repo.findByEmail(email);
-    expect(stored?.props.name).toBe("Ada");
-    expect(response.body).toEqual({ id: stored?.uuid.value });
+    const stored = await users.findByEmail(
+      Email.create("ada@example.com").unwrap()
+    );
+    expect(stored?.name).toBe("Ada");
+    expect(response.body).toEqual({ id: stored?.id.value });
+    expect(welcomed).toEqual(["ada@example.com"]);
   });
 
-  it("rejects a duplicate email with 409", async () => {
-    const { controller } = setup();
-    await controller.execute({ email: "ada@example.com", name: "Ada" });
+  it("rejects a duplicate email with 409 and publishes nothing more", async () => {
+    const { controller, welcomed } = setup();
+    await controller.handle({ email: "ada@example.com", name: "Ada" });
 
-    const response = await controller.execute({
+    const response = await controller.handle({
       email: "ADA@example.com",
       name: "Someone else",
     });
@@ -218,40 +248,59 @@ describe("README guide: registering a user", () => {
       status: 409,
       body: { error: "ada@example.com is already registered" },
     });
+    expect(welcomed).toHaveLength(1);
   });
 
-  it("rejects an invalid email with 400", async () => {
+  it.each([
+    ["nope", '"nope" is not a valid email address'],
+    ["   ", "email must not be empty"],
+  ])("rejects the email %j with 400", async (email, error) => {
     const { controller } = setup();
 
-    const response = await controller.execute({ email: "nope", name: "Ada" });
+    const response = await controller.handle({ email, name: "Ada" });
 
-    expect(response).toEqual({
-      status: 400,
-      body: { error: '"nope" is not a valid email address' },
-    });
+    expect(response).toEqual({ status: 400, body: { error } });
   });
 
-  it("round-trips an entity through the mapper with its identity intact", async () => {
-    const mapper = new UserMapper();
-    const user = User.create({
-      email: Email.create("ada@example.com").value!,
+  it("restores a stored user with the same identity and no new events", async () => {
+    const { users } = setup();
+    const user = User.register({
+      email: Email.create("ada@example.com").unwrap(),
+      name: "Ada",
+    });
+    await users.save(user);
+
+    const restored = await users.findById(user.id);
+
+    expect(restored?.equals(user)).toBe(true);
+    expect(restored?.email.equals(user.email)).toBe(true);
+    expect(restored?.domainEvents).toEqual([]);
+  });
+
+  it("deletes through the repository contract", async () => {
+    const { users } = setup();
+    const user = User.register({
+      email: Email.create("ada@example.com").unwrap(),
+      name: "Ada",
+    });
+    await users.save(user);
+
+    await users.delete(user.id);
+
+    expect(await users.findById(user.id)).toBeNull();
+    expect(await users.findByEmail(user.email)).toBeNull();
+  });
+
+  it("changes state only through methods that enforce the rules", () => {
+    const user = User.register({
+      email: Email.create("ada@example.com").unwrap(),
       name: "Ada",
     });
 
-    const restored = mapper.toDomain(mapper.toPersistence(user));
+    expect(user.rename("  ")).toEqual(Result.fail("name must not be empty"));
+    expect(user.name).toBe("Ada");
 
-    expect(restored.equals(user)).toBe(true);
-    expect(restored.email.equals(user.email)).toBe(true);
-  });
-
-  it("saves many and reports existence through the repository contract", async () => {
-    const { repo } = setup();
-    const make = (address: string) =>
-      User.create({ email: Email.create(address).value!, name: address });
-    const [a, b] = await repo.saveMany([make("a@x.io"), make("b@x.io")]);
-
-    expect(await repo.exists(a!)).toBe(true);
-    expect(await repo.exists(b!)).toBe(true);
-    expect(await repo.exists(make("c@x.io"))).toBe(false);
+    expect(user.rename(" Ada Lovelace ").isOk).toBe(true);
+    expect(user.name).toBe("Ada Lovelace");
   });
 });

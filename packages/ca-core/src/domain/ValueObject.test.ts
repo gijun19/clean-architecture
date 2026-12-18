@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { ValueObj } from "./ValueObj";
+import { ValueObject } from "./ValueObject";
 
 interface NameProps {
   value: string;
 }
 
-class Email extends ValueObj<NameProps> {}
-class Username extends ValueObj<NameProps> {}
+class Email extends ValueObject<NameProps> {}
+class Username extends ValueObject<NameProps> {}
 
-class Money extends ValueObj<{ amount: number; currency: string }> {}
+class Money extends ValueObject<{ amount: number; currency: string }> {}
 
-class Period extends ValueObj<{ start: Date; end: Date }> {}
+class Period extends ValueObject<{ start: Date; end: Date }> {}
 
-class Contact extends ValueObj<{ email: Email; label: string }> {}
+class Contact extends ValueObject<{ email: Email; label: string }> {}
 
-class Tagged extends ValueObj<{ tags: string[] }> {}
+class Tagged extends ValueObject<{ tags: string[] }> {}
 
-describe("ValueObj", () => {
+describe("ValueObject", () => {
   describe("immutability", () => {
     it("freezes its props", () => {
       const email = new Email({ value: "a@b.c" });

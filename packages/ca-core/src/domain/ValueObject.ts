@@ -1,5 +1,5 @@
 const isEqualProp = (a: unknown, b: unknown): boolean => {
-  if (a instanceof ValueObj && b instanceof ValueObj) {
+  if (a instanceof ValueObject && b instanceof ValueObject) {
     return a.equals(b);
   }
   if (a instanceof Date && b instanceof Date) {
@@ -18,23 +18,23 @@ const isEqualProp = (a: unknown, b: unknown): boolean => {
  * plain objects and arrays are not frozen, so prefer primitives and other
  * value objects as props.
  */
-export abstract class ValueObj<T extends object> {
-  public readonly props: Readonly<T>;
+export abstract class ValueObject<Props extends object> {
+  public readonly props: Readonly<Props>;
 
-  constructor(props: T) {
+  constructor(props: Props) {
     this.props = Object.freeze({ ...props });
   }
 
-  public equals(vo?: ValueObj<T>): boolean {
-    if (vo === null || vo === undefined) {
+  public equals(other?: ValueObject<Props>): boolean {
+    if (other === null || other === undefined) {
       return false;
     }
-    if (vo.constructor !== this.constructor || vo.props === undefined) {
+    if (other.constructor !== this.constructor) {
       return false;
     }
 
     const a = this.props as Record<string, unknown>;
-    const b = vo.props as Record<string, unknown>;
+    const b = other.props as Record<string, unknown>;
     const keys = Object.keys(a);
 
     return (
