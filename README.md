@@ -9,62 +9,78 @@ Minimal building blocks for Domain-Driven Design and Clean Architecture in TypeS
 
 Frameworks like Express give you a router and leave the rest to you. That freedom is the point, but it also means every project reinvents the same handful of structures, and business rules tend to end up inside route handlers. This library supplies those structures and nothing else.
 
-**Clean Architecture and DDD, not a framework.** The library gives you the vocabulary of the two disciplines: entities, value objects, use cases, results, repositories, mappers and controllers. It does not give you a container, a router, an ORM or a folder layout. Your framework stays in charge of everything it already does well.
+**Clean Architecture and DDD, not a framework.** The library gives you the vocabulary of the two disciplines: entities, value objects, aggregates, domain events, use cases, results and repositories. It does not give you a container, a router, an ORM or a folder layout. Your framework stays in charge of everything it already does well.
 
-**Minimal on purpose.** Each building block is a small class or interface that you can read in a minute. There are no decorators, no reflection, no code generation and no runtime dependencies. If a concept can be left to plain TypeScript, it is.
+**Bare bones first.** The core is ten small concepts, each readable in a minute, with no decorators, no reflection, no code generation and no runtime dependencies. Anything beyond that is an opt-in import: the event dispatcher, the error set and the adapter conventions each live at their own path, so the top of a file shows how much of the library it relies on.
 
-**Dependencies point inward.** Domain code knows nothing about HTTP or SQL. Use cases depend on abstract contracts such as `BaseRepo`; infrastructure implements them. Swapping Postgres for an in-memory store in a test, or Express for a queue consumer, touches only the outer layer.
+**Dependencies point inward.** Domain code knows nothing about HTTP or SQL. Use cases depend on contracts such as `Repository`; infrastructure implements them. Swapping Postgres for an in-memory store in a test, or Express for a queue consumer, touches only the outer layer.
 
-**Built to be extended.** The building blocks are abstract base classes and interfaces, so you adopt them through ordinary object-oriented means: extend a base class, implement a contract, override a method. Nothing is sealed. When your project needs a richer repository or a stricter entity, subclass the one provided and add to it.
+**Built to be extended.** The building blocks are abstract base classes and interfaces, so you adopt them through ordinary object-oriented means: extend a base class, implement a contract, override a method. Nothing is sealed. When your project needs a richer repository or a stricter entity, extend the one provided and add to it.
 
-**Adopt one piece at a time.** Nothing depends on you using everything. Start by returning a `Result` from one function or modelling one `ValueObj`, and take more only when it earns its place.
+**Adopt one piece at a time.** Nothing depends on you using everything. Start by returning a `Result` from one function or modelling one `ValueObject`, and take more only when it earns its place.
 
 ## A quick look
 
 ```ts
-import { Entity, Result, ValueObj } from "@gijun19/ca-core";
+import { Entity, Guard, Result, ValueObject } from "@gijun19/ca-core";
 
-class Email extends ValueObj<{ value: string }> {
+class Email extends ValueObject<{ value: string }> {
   static create(raw: string): Result<Email> {
-    const value = raw.trim().toLowerCase();
-    return value.includes("@")
-      ? Result.ok(new Email({ value }))
-      : Result.fail(`"${raw}" is not a valid email address`);
+    return Guard.notEmpty(raw, "email")
+      .map((value) => value.trim().toLowerCase())
+      .andThen((value) =>
+        value.includes("@")
+          ? Result.ok(new Email({ value }))
+          : Result.fail(`"${raw}" is not a valid email address`)
+      );
   }
 }
 
-class User extends Entity<{ email: Email; name: string }> {}
+class User extends Entity<{ email: Email; name: string }, "User"> {}
 
 const email = Email.create("Ada@Example.com");
 
-if (email.isSuccess && email.value) {
+if (email.isOk) {
   const user = new User({ email: email.value, name: "Ada" });
-  user.uuid.value; // a generated UUID
+  user.id; // Id<"User">, a generated UUID
+} else {
+  email.error; // string
 }
 ```
 
-The [`ca-core` guide](./packages/ca-core/README.md) walks through a complete feature, from value object to HTTP handler.
+The [`ca-core` guide](./packages/ca-core/README.md) walks through a complete feature, from value object to HTTP handler, including an aggregate that publishes a domain event.
 
 ## Packages
 
 | Package                                              | What it is                                                              |
 | ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`@gijun19/ca-core`](./packages/ca-core)             | The library: domain, application and infrastructure building blocks.    |
+| [`@gijun19/ca-core`](./packages/ca-core)             | The library: a bare-bones core plus optional subpath imports.           |
 | [`@gijun19/eslint-config`](./packages/eslint-config) | The shared ESLint flat config used by this repository. Usable anywhere. |
 
 ## Building blocks
 
-| Layer          | Export                      | Purpose                                                 |
-| -------------- | --------------------------- | ------------------------------------------------------- |
-| Domain         | `Entity`, `UniqueEntityId`  | Objects defined by identity.                            |
-| Domain         | `ValueObj`                  | Immutable objects defined by their attributes.          |
-| Domain         | `WatchedList`               | A collection that tracks what was added and removed.    |
-| Application    | `UseCase`                   | The contract for one application action.                |
-| Application    | `Result`                    | Success or failure without throwing.                    |
-| Application    | `Either`, `left`, `right`   | A typed choice between failure and success values.      |
-| Application    | `UseCaseError`, `AppErrors` | Base types for expected and unexpected failures.        |
-| Infrastructure | `BaseRepo`, `BaseMapper`    | Persistence contracts for the outer layer to implement. |
-| Interfaces     | `BaseController`            | The entry point a delivery mechanism calls.             |
+**Core**, from `@gijun19/ca-core`:
+
+| Layer       | Export                         | Purpose                                                          |
+| ----------- | ------------------------------ | ---------------------------------------------------------------- |
+| Domain      | `Entity`, `Id`                 | Objects defined by identity, with ids typed per entity.          |
+| Domain      | `ValueObject`                  | Immutable objects defined by their attributes.                   |
+| Domain      | `AggregateRoot`, `DomainEvent` | A consistency boundary that records what happened to it.         |
+| Domain      | `Repository`                   | The persistence contract for an aggregate.                       |
+| Application | `UseCase`                      | The contract for one application action.                         |
+| Application | `Result`, `Guard`              | Success or failure without throwing, and checks that produce it. |
+| Application | `AppError`                     | The base class for failures you expect and handle.               |
+
+**Optional**, each from its own subpath:
+
+| Import                          | Export                                          | Purpose                                                   |
+| ------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| `@gijun19/ca-core/events`       | `EventDispatcher`                               | An in-process publisher for domain events.                |
+| `@gijun19/ca-core/errors`       | `NotFoundError`, `ConflictError`, and four more | Common failures, ready to map to HTTP statuses.           |
+| `@gijun19/ca-core/watched-list` | `WatchedList`                                   | A collection that tracks what was added and removed.      |
+| `@gijun19/ca-core/adapters`     | `Mapper`, `Controller`                          | Interfaces that give outer-layer adapters a common shape. |
+
+Deliberately left out: a dependency-injection container, CQRS buses, the specification pattern, unit of work and pagination helpers. Each is a framework-sized opinion.
 
 ## Status
 
