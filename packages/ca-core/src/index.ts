@@ -1,39 +1,39 @@
-import type { UseCase } from "./@types/UseCase";
 import { Entity, UniqueEntityId, ValueObj, WatchedList } from "./domain";
-import { BaseRepo } from "./infra/BaseRepo";
 import { BaseMapper } from "./infra/BaseMapper";
+import { BaseRepo } from "./infra/BaseRepo";
 import { BaseController } from "./interfaces/BaseController";
 import * as AppErrors from "./logic/AppError";
-import { Result } from "./logic/Result";
-import { UseCaseError } from "./logic/UseCaseError";
-import { shallowEqualArrays, shallowEqualObjects } from "./util/shallowEqual";
 
 /**
- * Export `@types`, `logic`, `util`
+ * Every building block is a named export, usable as both a value and a type.
  */
-export type { UseCase };
-
-export { Result, UseCaseError, shallowEqualObjects, shallowEqualArrays };
-
+export type { UseCase } from "./@types/UseCase";
+export { Entity, UniqueEntityId, ValueObj, WatchedList };
+export { BaseMapper, BaseRepo };
+export { BaseController };
 export { AppErrors };
+export { Result, Left, Right, left, right } from "./logic/Result";
+export type { Either, ResultProps } from "./logic/Result";
+export { UseCaseError } from "./logic/UseCaseError";
+export { shallowEqualArrays, shallowEqualObjects } from "./util/shallowEqual";
 
 /**
- * Export `Domain`, `Infra`, `Interfaces`
+ * The same classes grouped by architectural layer, for callers who prefer
+ * `Domain.Entity` to a flat import. These are plain objects, so they work in
+ * value positions (`extends Domain.Entity<Props>`) but not as type names.
  */
-const Domain = {
+export const Domain = {
   Entity,
   UniqueEntityId,
   ValueObj,
   WatchedList,
 };
 
-const Infra = {
+export const Infra = {
   BaseRepo,
   BaseMapper,
 };
 
-const Interfaces = {
+export const Interfaces = {
   BaseController,
 };
-
-export { Domain, Infra, Interfaces };

@@ -1,7 +1,7 @@
 import { Result } from "./Result";
 import { UseCaseError } from "./UseCaseError";
 
-export class UnexpectedError extends Result<UseCaseError> {
+export class UnexpectedError extends Result<never, UseCaseError> {
   public constructor(error: UseCaseError) {
     super({ isSuccess: false, error });
   }

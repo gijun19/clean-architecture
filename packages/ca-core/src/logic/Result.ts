@@ -1,50 +1,54 @@
-export interface ResultProps<T> {
+export interface ResultProps<T, E = string> {
   isSuccess: boolean;
-  error?: T;
+  error?: E;
   value?: T;
 }
 
-export class Result<T> {
-  public isSuccess: boolean;
-  public isFailure: boolean;
-  public error: T | undefined;
+/**
+ * The outcome of an operation that can fail without throwing.
+ *
+ * `T` is the type of the value on success and `E` the type of the error on
+ * failure. A function declared to return `Result<User, string>` can return
+ * both `Result.ok(user)` and `Result.fail("reason")`.
+ */
+export class Result<T, E = string> {
+  public readonly isSuccess: boolean;
+  public readonly isFailure: boolean;
+  public readonly error: E | undefined;
   public readonly value: T | undefined;
 
-  public constructor(opts: ResultProps<T>) {
+  public constructor(opts: ResultProps<T, E>) {
     const { isSuccess, error, value } = opts;
-    if (isSuccess && error) {
-      throw new Error("A successful result cannot contain an error message.");
+    if (isSuccess && error !== undefined) {
+      throw new Error("A successful result cannot contain an error.");
     }
-    if (!isSuccess && !error) {
-      throw new Error("A failed result must contain an error message.");
+    if (!isSuccess && error === undefined) {
+      throw new Error("A failed result must contain an error.");
     }
 
     this.isSuccess = isSuccess;
     this.isFailure = !isSuccess;
-
-    if (error) {
-      this.error = error;
-    }
-
-    if (value) {
-      this.value = value;
-    }
+    this.error = error;
+    this.value = value;
   }
 
-  public static ok<U>(value?: U): Result<U> {
-    return value
-      ? new Result<U>({ isSuccess: true, value })
-      : new Result<U>({ isSuccess: true });
+  public static ok<U = void, F = never>(value?: U): Result<U, F> {
+    return new Result<U, F>({ isSuccess: true, value });
   }
 
-  public static fail<U>(error: U): Result<U> {
-    return new Result<U>({ isSuccess: false, error });
+  public static fail<F, U = never>(error: F): Result<U, F> {
+    return new Result<U, F>({ isSuccess: false, error });
   }
 }
 
+/**
+ * A value that is one of two types: `Left` by convention carries a failure
+ * and `Right` a success. Narrow it with `isLeft()` / `isRight()` or `kind`.
+ */
 export type Either<L, A> = Left<L, A> | Right<L, A>;
 
 export class Left<L, A> {
+  readonly kind = "left" as const;
   readonly value: L;
 
   constructor(value: L) {
@@ -61,6 +65,7 @@ export class Left<L, A> {
 }
 
 export class Right<L, A> {
+  readonly kind = "right" as const;
   readonly value: A;
 
   constructor(value: A) {

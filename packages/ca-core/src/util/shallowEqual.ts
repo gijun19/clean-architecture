@@ -1,6 +1,6 @@
 const shallowEqualObjects = (
-  objA: Record<string, any> = {},
-  objB: Record<string, any> = {}
+  objA: Record<string, unknown> = {},
+  objB: Record<string, unknown> = {}
 ): boolean => {
   if (objA === objB) {
     return true;
@@ -30,7 +30,10 @@ const shallowEqualObjects = (
   return true;
 };
 
-const shallowEqualArrays = (arrA = [], arrB = []): boolean => {
+const shallowEqualArrays = (
+  arrA: readonly unknown[] = [],
+  arrB: readonly unknown[] = []
+): boolean => {
   if (arrA === arrB) {
     return true;
   }

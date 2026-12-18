@@ -5,8 +5,8 @@ export abstract class WatchedList<T> {
   private removed: T[];
 
   constructor(initialItems?: T[]) {
-    this.currentItems = initialItems ? initialItems : [];
-    this.initial = initialItems ? initialItems : [];
+    this.currentItems = initialItems ? [...initialItems] : [];
+    this.initial = initialItems ? [...initialItems] : [];
     this.new = [];
     this.removed = [];
   }
@@ -88,7 +88,7 @@ export abstract class WatchedList<T> {
       return;
     }
 
-    if (!this.isRemovedItem(item)) {
+    if (this.wasAddedInitially(item) && !this.isRemovedItem(item)) {
       this.removed.push(item);
     }
   }

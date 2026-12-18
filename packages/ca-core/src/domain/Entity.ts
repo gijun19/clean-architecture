@@ -1,9 +1,9 @@
 import { UniqueEntityId } from "./UniqueEntityId";
 
-const isEntity = (v: Entity<any>): v is Entity<any> => {
-  return v instanceof Entity;
-};
-
+/**
+ * An object defined by its identity rather than its attributes. Two entities
+ * are equal when they are the same class and share the same id.
+ */
 export abstract class Entity<T> {
   public readonly uuid: UniqueEntityId;
   public readonly props: T;
@@ -14,7 +14,7 @@ export abstract class Entity<T> {
   }
 
   public equals(candidate?: Entity<T>): boolean {
-    if (candidate == null || candidate == undefined) {
+    if (candidate === null || candidate === undefined) {
       return false;
     }
 
@@ -22,7 +22,10 @@ export abstract class Entity<T> {
       return true;
     }
 
-    if (!isEntity(candidate)) {
+    if (
+      !(candidate instanceof Entity) ||
+      candidate.constructor !== this.constructor
+    ) {
       return false;
     }
 
