@@ -1,0 +1,20 @@
+{
+  "name": "user-service-example",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A small Express service built with @gijun19/ca-core, laid out in layers that the linter enforces.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gijun19/ca-core": "workspace:*",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@gijun19/eslint-config": "workspace:*",
+    "@types/express": "^5.0.6"
+  }
+}

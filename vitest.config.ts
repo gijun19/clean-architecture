@@ -5,6 +5,7 @@ export default defineConfig({
     include: [
       "packages/*/src/**/*.test.ts",
       "packages/eslint-config/*.test.js",
+      "examples/*/src/**/*.test.ts",
     ],
     coverage: {
       provider: "v8",

@@ -225,6 +225,22 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
+  examples/user-service:
+    dependencies:
+      '@gijun19/ca-core':
+        specifier: workspace:*
+        version: link:../../packages/ca-core
+      express:
+        specifier: ^5.3.0
+        version: 5.3.0(supports-color@7.2.0)
+    devDependencies:
+      '@gijun19/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@types/express':
+        specifier: ^5.0.6
+        version: 5.0.6
+
   packages/ca-core:
     devDependencies:
       '@types/express':

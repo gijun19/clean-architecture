@@ -57,6 +57,8 @@ The [`ca-core` guide](./packages/ca-core/README.md) walks through a complete fea
 | [`@gijun19/ca-core`](./packages/ca-core)             | The library: a bare-bones core plus optional subpath imports.                                                                                   |
 | [`@gijun19/eslint-config`](./packages/eslint-config) | The shared ESLint flat config used by this repository, plus `layers()`, which makes an import from an inner layer to an outer one a lint error. |
 
+For a complete service laid out in layers, with the dependency rule enforced by the linter, see [`examples/user-service`](./examples/user-service).
+
 ## Building blocks
 
 **Core**, from `@gijun19/ca-core`:

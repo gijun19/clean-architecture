@@ -17,6 +17,7 @@ pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
   - Anything not exported from one of those six entry files is not public. `src/index.test.ts` pins the exports of every entry.
   - Adding an entry means four edits: `tsdown.config.ts` `entry`, `package.json` `exports`, `src/index.test.ts`, and the `layers()` list in the root `eslint.config.js`.
 - `packages/eslint-config` — shareable ESLint flat config (`@gijun19/eslint-config`). Plain ESM JavaScript, no build step. `index.js` is the config; `layers.js` is the `layers()` helper that enforces the dependency rule, tested in `layers.test.js` through ESLint's Node API. The root `eslint.config.js` consumes both through the workspace and applies `layers()` to `ca-core`: `domain/` < `application/` < the optional entries, which may not import each other, < `express/`, which may import all of them. A new `ca-core` source folder must be added to that list.
+- `examples/user-service` — a private workspace package: a runnable Express app built on `ca-core`, in `domain/`, `application/`, `infra/`, `http/` layers enforced by its own `eslint.config.js` (ESLint uses the config nearest to each file). It imports the built library, so `pnpm build` must have run before its typecheck or tests; `pnpm check` and CI build first. Relative imports there end in `.ts` because Node runs the sources directly (`pnpm --filter user-service-example start`). Its tests run with the root `pnpm test` but are not part of the coverage gate. Keep it in step with the README guide when the API changes.
 - `tsconfig.base.json` — shared compiler options; each package extends it.
 - `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22, 24, and 26.
 - `docs/pull_request_template.md`
@@ -105,6 +106,5 @@ Delete entries as they are fixed.
 
 - Whether the `@gijun19` npm scope is available to the maintainer is unconfirmed.
 - No automated release workflow.
-- Not built yet, from the agreed plan: `examples/user-service`, a runnable Express app.
 - The `/express` entry is tested against Express 5 only.
 - `main` requires one approving review, which a solo maintainer cannot give; merges have used the admin bypass.
