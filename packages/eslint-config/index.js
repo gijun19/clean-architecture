@@ -4,6 +4,8 @@ import prettier from "eslint-config-prettier";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+export { layers } from "./layers.js";
+
 export default defineConfig([
   {
     languageOptions: {

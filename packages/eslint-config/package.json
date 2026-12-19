@@ -14,7 +14,8 @@
   },
   "files": [
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "layers.js"
   ],
   "repository": {
     "type": "git",
@@ -41,6 +42,8 @@
     "eslint",
     "eslintconfig",
     "typescript",
-    "flat-config"
+    "flat-config",
+    "clean-architecture",
+    "layers"
   ]
 }

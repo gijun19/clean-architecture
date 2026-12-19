@@ -52,10 +52,10 @@ The [`ca-core` guide](./packages/ca-core/README.md) walks through a complete fea
 
 ## Packages
 
-| Package                                              | What it is                                                              |
-| ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`@gijun19/ca-core`](./packages/ca-core)             | The library: a bare-bones core plus optional subpath imports.           |
-| [`@gijun19/eslint-config`](./packages/eslint-config) | The shared ESLint flat config used by this repository. Usable anywhere. |
+| Package                                              | What it is                                                                                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@gijun19/ca-core`](./packages/ca-core)             | The library: a bare-bones core plus optional subpath imports.                                                                                   |
+| [`@gijun19/eslint-config`](./packages/eslint-config) | The shared ESLint flat config used by this repository, plus `layers()`, which makes an import from an inner layer to an outer one a lint error. |
 
 ## Building blocks
 

@@ -16,7 +16,7 @@ pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
   - `examples/register-user.test.ts` — the README guide as an executable test.
   - Anything not exported from one of those five entry files is not public. `src/index.test.ts` pins the exports of every entry.
   - Adding an entry means three edits: `tsdown.config.ts` `entry`, `package.json` `exports`, and `src/index.test.ts`.
-- `packages/eslint-config` — shareable ESLint flat config (`@gijun19/eslint-config`). Plain ESM JavaScript, no build step. The root `eslint.config.js` consumes it through the workspace.
+- `packages/eslint-config` — shareable ESLint flat config (`@gijun19/eslint-config`). Plain ESM JavaScript, no build step. `index.js` is the config; `layers.js` is the `layers()` helper that enforces the dependency rule, tested in `layers.test.js` through ESLint's Node API. The root `eslint.config.js` consumes both through the workspace and applies `layers()` to `ca-core`: `domain/` < `application/` < the optional entries, which may not import each other. A new `ca-core` source folder must be added to that list.
 - `tsconfig.base.json` — shared compiler options; each package extends it.
 - `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22, 24, and 26.
 - `docs/pull_request_template.md`
@@ -105,5 +105,5 @@ Delete entries as they are fixed.
 
 - Whether the `@gijun19` npm scope is available to the maintainer is unconfirmed.
 - No automated release workflow.
-- Not built yet, from the agreed plan: an Express adapter as a separate package, and architecture lint rules in `eslint-config` that fail when domain code imports an outer layer.
+- Not built yet, from the agreed plan: an Express adapter.
 - `main` requires one approving review, which a solo maintainer cannot give; merges have used the admin bypass.
