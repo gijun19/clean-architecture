@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as adapters from "./adapters/index";
 import * as errors from "./errors/index";
 import * as events from "./events/index";
+import * as expressEntry from "./express/index";
 import * as core from "./index";
 import * as watchedList from "./watched-list/index";
 
@@ -46,5 +47,15 @@ describe("public API", () => {
 
   it("/adapters exports only types", () => {
     expect(Object.keys(adapters)).toEqual([]);
+  });
+
+  it("/express exports the Express glue", () => {
+    expect(Object.keys(expressEntry).sort()).toEqual([
+      "defaultStatusRules",
+      "errorHandler",
+      "errorResponse",
+      "statusFor",
+      "toHandler",
+    ]);
   });
 });

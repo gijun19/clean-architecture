@@ -2,7 +2,7 @@
 
 Guidance for coding agents and human contributors. `CLAUDE.md` imports this file; keep shared rules here.
 
-A TypeScript library of DDD / Clean Architecture building blocks (entities, value objects, results, use cases, repository and mapper contracts) for unopinionated Node backends such as Express. The library must stay framework-agnostic: no Express, ORM, or DI-container imports in `ca-core`.
+A TypeScript library of DDD / Clean Architecture building blocks (entities, value objects, results, use cases, repository and mapper contracts) for unopinionated Node backends such as Express. The library must stay framework-agnostic: no Express, ORM, or DI-container imports in `ca-core`, with one fenced-off exception, the optional `express/` entry.
 
 The project was started in late 2020, left dormant, and is being revived as a portfolio-quality open-source library. Judge changes by that bar: a small, correct, well-typed, well-tested, well-documented public API matters more than feature count.
 
@@ -10,13 +10,13 @@ The project was started in late 2020, left dormant, and is being revived as a po
 
 pnpm workspace monorepo (`pnpm-workspace.yaml`), one lockfile at the root.
 
-- `packages/ca-core` — the library (`@gijun19/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM only, with type declarations. Do not add a CJS build: two copies of the classes in one process break `instanceof` checks such as `Entity.equals`. CommonJS consumers use `require()` of ESM, which Node 22.12+ supports. Zero runtime dependencies; keep it that way.
+- `packages/ca-core` — the library (`@gijun19/ca-core`). Source in `src/`, bundled by tsdown to `dist/` (gitignored) as ESM only, with type declarations. Do not add a CJS build: two copies of the classes in one process break `instanceof` checks such as `Entity.equals`. CommonJS consumers use `require()` of ESM, which Node 22.12+ supports. Zero runtime dependencies; keep it that way. `express` and `@types/express` are optional peer dependencies, needed only by adopters who import `/express`.
   - `src/index.ts` — the core entry: `Id`, `Entity`, `ValueObject`, `AggregateRoot`, `DomainEvent`, `Repository` (in `domain/`) and `Result`/`Ok`/`Fail`, `Guard`, `UseCase`, `AppError` (in `application/`).
-  - Optional entries, each a subpath export with its own `index.ts`: `events/` (`EventDispatcher`), `errors/` (common `AppError` subclasses), `watched-list/` (`WatchedList`), `adapters/` (`Mapper`, `Controller` interfaces).
+  - Optional entries, each a subpath export with its own `index.ts`: `events/` (`EventDispatcher`), `errors/` (common `AppError` subclasses), `watched-list/` (`WatchedList`), `adapters/` (`Mapper`, `Controller` interfaces), `express/` (`toHandler`, `errorHandler`, `errorResponse`, `statusFor`: glue for Express 5, importing Express for types only).
   - `examples/register-user.test.ts` — the README guide as an executable test.
-  - Anything not exported from one of those five entry files is not public. `src/index.test.ts` pins the exports of every entry.
-  - Adding an entry means three edits: `tsdown.config.ts` `entry`, `package.json` `exports`, and `src/index.test.ts`.
-- `packages/eslint-config` — shareable ESLint flat config (`@gijun19/eslint-config`). Plain ESM JavaScript, no build step. `index.js` is the config; `layers.js` is the `layers()` helper that enforces the dependency rule, tested in `layers.test.js` through ESLint's Node API. The root `eslint.config.js` consumes both through the workspace and applies `layers()` to `ca-core`: `domain/` < `application/` < the optional entries, which may not import each other. A new `ca-core` source folder must be added to that list.
+  - Anything not exported from one of those six entry files is not public. `src/index.test.ts` pins the exports of every entry.
+  - Adding an entry means four edits: `tsdown.config.ts` `entry`, `package.json` `exports`, `src/index.test.ts`, and the `layers()` list in the root `eslint.config.js`.
+- `packages/eslint-config` — shareable ESLint flat config (`@gijun19/eslint-config`). Plain ESM JavaScript, no build step. `index.js` is the config; `layers.js` is the `layers()` helper that enforces the dependency rule, tested in `layers.test.js` through ESLint's Node API. The root `eslint.config.js` consumes both through the workspace and applies `layers()` to `ca-core`: `domain/` < `application/` < the optional entries, which may not import each other, < `express/`, which may import all of them. A new `ca-core` source folder must be added to that list.
 - `tsconfig.base.json` — shared compiler options; each package extends it.
 - `.github/workflows/ci.yml` — build, typecheck, lint, format check, test on Node 22, 24, and 26.
 - `docs/pull_request_template.md`
@@ -60,7 +60,7 @@ After changing `ca-core`'s `package.json` exports or build config, validate the 
 
 ## Scope: bare bones versus optional
 
-The test for the core entry is: could you model one aggregate and one use case without it? If not, it is core. Everything else is an opt-in subpath, so an adopter's import paths show how much of the library they use. A piece that needs a third-party dependency (an Express adapter, for example) must be a separate package, never part of `ca-core`.
+The test for the core entry is: could you model one aggregate and one use case without it? If not, it is core. Everything else is an opt-in subpath, so an adopter's import paths show how much of the library they use. A piece that needs a third-party runtime dependency must be a separate package, never part of `ca-core`. Framework glue may live in `ca-core` as its own subpath only if it imports the framework for types alone (as `express/` does), declares it as an optional peer dependency, and nothing else in the library imports that subpath.
 
 Deliberately out of scope: a DI container, CQRS command/query buses, the specification pattern, unit of work, pagination helpers. Do not add them without the maintainer asking.
 
@@ -81,7 +81,7 @@ Nothing in the API is frozen. `0.1.0` is unpublished, and the maintainer has sai
 
 ## README examples
 
-The six code blocks of the "registering a user" guide in `packages/ca-core/README.md` are the same code as `packages/ca-core/src/examples/register-user.test.ts`, with package imports in place of relative ones. Change the two together. Not covered by that test, and to be re-verified by hand when the API changes: the Express wiring snippet and the `WatchedList` snippet in the package README, and the "A quick look" example in the root `README.md`. To verify a snippet, put it in a temporary file under `packages/ca-core/src/` importing from `@gijun19/ca-core` (the package can import itself after `pnpm build`), run `pnpm typecheck` and `node` on it, then delete it.
+The seven code blocks of the "registering a user" guide in `packages/ca-core/README.md` are the same code as `packages/ca-core/src/examples/register-user.test.ts`, with package imports in place of relative ones. Change the two together. Not covered by that test, and to be re-verified by hand when the API changes: the `WatchedList` and custom status rules snippets in the package README, and the "A quick look" example in the root `README.md`. To verify a snippet, put it in a temporary file under `packages/ca-core/src/` importing from `@gijun19/ca-core` (the package can import itself after `pnpm build`), run `pnpm typecheck` and `node` on it, then delete it.
 
 ## Agent setup
 
@@ -105,5 +105,6 @@ Delete entries as they are fixed.
 
 - Whether the `@gijun19` npm scope is available to the maintainer is unconfirmed.
 - No automated release workflow.
-- Not built yet, from the agreed plan: an Express adapter.
+- Not built yet, from the agreed plan: `examples/user-service`, a runnable Express app.
+- The `/express` entry is tested against Express 5 only.
 - `main` requires one approving review, which a solo maintainer cannot give; merges have used the admin bypass.

@@ -9,7 +9,7 @@ README code that does not compile is the fastest way to lose an adopter. Every b
 
 ## The guide (covered by a test)
 
-The six code blocks of the "registering a user" guide in `packages/ca-core/README.md` are the same code as `packages/ca-core/src/examples/register-user.test.ts`.
+The seven code blocks of the "registering a user" guide in `packages/ca-core/README.md` are the same code as `packages/ca-core/src/examples/register-user.test.ts`.
 
 1. Make the change in the test file first and get `pnpm vitest run packages/ca-core/src/examples` passing.
 2. Copy each changed section into the matching README block.

@@ -11,7 +11,7 @@ Apply the scope rule from `AGENTS.md`:
 
 1. Could an adopter model one aggregate and one use case without it? If not, it is **core** and is exported from `packages/ca-core/src/index.ts`.
 2. Otherwise it is **optional**: it goes in an existing subpath entry, or a new one if none fits.
-3. If it needs a runtime dependency, it does not belong in `ca-core`. Stop and ask the maintainer.
+3. If it needs a runtime dependency, it does not belong in `ca-core`. Stop and ask the maintainer. (Framework glue that imports the framework for types only can be a subpath; see the scope rule.)
 4. If it is on the out-of-scope list (DI container, CQRS buses, specification, unit of work, pagination), stop and ask the maintainer.
 
 Check "Design decisions to preserve" in `AGENTS.md` before changing an existing block.
@@ -32,7 +32,7 @@ Check "Design decisions to preserve" in `AGENTS.md` before changing an existing 
 ## 4. Export it
 
 - Existing entry: add the export to that entry's `index.ts` and to the pinned list in `packages/ca-core/src/index.test.ts`.
-- New entry, three edits: `entry` in `packages/ca-core/tsdown.config.ts`, `exports` in `packages/ca-core/package.json`, and a new block in `src/index.test.ts`.
+- New entry, four edits: `entry` in `packages/ca-core/tsdown.config.ts`, `exports` in `packages/ca-core/package.json`, a new block in `src/index.test.ts`, and the `layers()` list in the root `eslint.config.js`.
 - After changing `exports` or the build config, from `packages/ca-core` run `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`. The two expected attw results are listed in `AGENTS.md`.
 
 ## 5. Document it

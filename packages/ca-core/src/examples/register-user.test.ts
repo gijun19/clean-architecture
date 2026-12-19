@@ -3,10 +3,18 @@
  * the documented code is compiled and executed on every run. If you change
  * one, change the other.
  */
+import type { AddressInfo } from "node:net";
+import express, { type Express } from "express";
 import { describe, expect, it } from "vitest";
 import type { Controller, Mapper } from "../adapters/index";
 import { ConflictError, ValidationError } from "../errors/index";
 import { EventDispatcher } from "../events/index";
+import {
+  errorHandler,
+  errorResponse,
+  toHandler,
+  type HttpResponse,
+} from "../express/index";
 import {
   AggregateRoot,
   Guard,
@@ -177,11 +185,6 @@ class InMemoryUserRepository implements UserRepository {
 }
 
 // 6. Controller
-interface HttpResponse {
-  status: number;
-  body: unknown;
-}
-
 class RegisterUserController implements Controller<
   RegisterUserInput,
   HttpResponse
@@ -195,13 +198,28 @@ class RegisterUserController implements Controller<
   async handle(input: RegisterUserInput): Promise<HttpResponse> {
     const result = await this.registerUser.execute(input);
 
-    if (result.isFail) {
-      const status = result.error instanceof ConflictError ? 409 : 400;
-      return { status, body: { error: result.error.message } };
-    }
+    if (result.isFail) return errorResponse(result.error);
 
     return { status: 201, body: { id: result.value.id.value } };
   }
+}
+
+// 7. Wiring
+function createApp(sendWelcomeEmail: (email: string) => void): Express {
+  const events = new EventDispatcher();
+  events.on<UserRegistered>("user.registered", (event) => {
+    sendWelcomeEmail(event.email);
+  });
+
+  const controller = new RegisterUserController(
+    new RegisterUser(new InMemoryUserRepository(), events)
+  );
+
+  const app = express();
+  app.use(express.json());
+  app.post("/users", toHandler(controller));
+  app.use(errorHandler());
+  return app;
 }
 
 describe("README guide: registering a user", () => {
@@ -302,5 +320,35 @@ describe("README guide: registering a user", () => {
 
     expect(user.rename(" Ada Lovelace ").isOk).toBe(true);
     expect(user.name).toBe("Ada Lovelace");
+  });
+
+  it("serves the feature over HTTP once wired into Express", async () => {
+    const welcomed: string[] = [];
+    const server = createApp((email) => welcomed.push(email)).listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const register = (body: unknown) =>
+      fetch(`${url}/users`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+    try {
+      const created = await register({ email: "ada@example.com", name: "Ada" });
+      const duplicate = await register({ email: "ada@example.com", name: "B" });
+      const invalid = await register({ email: "nope", name: "Ada" });
+
+      expect(created.status).toBe(201);
+      expect(await created.json()).toEqual({ id: expect.any(String) });
+      expect(duplicate.status).toBe(409);
+      expect(await duplicate.json()).toEqual({
+        error: "ada@example.com is already registered",
+      });
+      expect(invalid.status).toBe(400);
+      expect(welcomed).toEqual(["ada@example.com"]);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });

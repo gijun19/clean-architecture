@@ -18,7 +18,7 @@ The longer version is in the [repository README](https://github.com/gijun19/clea
 pnpm add @gijun19/ca-core
 ```
 
-Requires Node 22.12 or later. The package is ESM; CommonJS code can load it with `require()` on supported Node versions. It has no dependencies. TypeScript projects need `moduleResolution` set to `node16`, `nodenext` or `bundler` for the subpath imports to resolve.
+Requires Node 22.12 or later. The package is ESM; CommonJS code can load it with `require()` on supported Node versions. It has no dependencies; the optional `/express` entry expects you to have Express 5 installed, and nothing else touches it. TypeScript projects need `moduleResolution` set to `node16`, `nodenext` or `bundler` for the subpath imports to resolve.
 
 > Version `0.1.0` has not been published to npm yet.
 
@@ -41,16 +41,17 @@ Requires Node 22.12 or later. The package is ESM; CommonJS code can load it with
 
 **Optional**, each from its own subpath:
 
-| Import                          | Export                                                                                                        | Purpose                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `@gijun19/ca-core/events`       | `EventDispatcher`                                                                                             | An in-process publisher for domain events.                |
-| `@gijun19/ca-core/errors`       | `NotFoundError`, `ConflictError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `UnexpectedError` | Common failures, ready to map to HTTP statuses.           |
-| `@gijun19/ca-core/watched-list` | `WatchedList`                                                                                                 | A collection that tracks what was added and removed.      |
-| `@gijun19/ca-core/adapters`     | `Mapper`, `Controller`                                                                                        | Interfaces that give outer-layer adapters a common shape. |
+| Import                          | Export                                                                                                        | Purpose                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `@gijun19/ca-core/events`       | `EventDispatcher`                                                                                             | An in-process publisher for domain events.                                    |
+| `@gijun19/ca-core/errors`       | `NotFoundError`, `ConflictError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `UnexpectedError` | Common failures, ready to map to HTTP statuses.                               |
+| `@gijun19/ca-core/watched-list` | `WatchedList`                                                                                                 | A collection that tracks what was added and removed.                          |
+| `@gijun19/ca-core/adapters`     | `Mapper`, `Controller`                                                                                        | Interfaces that give outer-layer adapters a common shape.                     |
+| `@gijun19/ca-core/express`      | `toHandler`, `errorHandler`, `errorResponse`, `statusFor`, `defaultStatusRules`                               | Glue for Express 5: controllers as route handlers, failures as HTTP statuses. |
 
 ## Guide: registering a user
 
-The guide builds one feature from the inside out. Each step uses only what earlier steps defined, and nothing imports a web framework or a database driver until the very end. This code is also a test in the repository, so it is compiled and run on every change.
+The guide builds one feature from the inside out. Each step uses only what earlier steps defined, and nothing imports a web framework until the last step. This code is also a test in the repository, so it is compiled and run on every change.
 
 ### 1. Value object
 
@@ -250,18 +251,13 @@ class InMemoryUserRepository implements UserRepository {
 }
 ```
 
-### 6. Controller and framework
+### 6. Controller
 
-A controller translates between a transport and a use case. It returns a plain object, so it does not depend on the framework either. The error classes from `/errors` make the status mapping one `instanceof` check.
+A controller translates between a transport and a use case. It returns a plain object, so it does not depend on the framework. `errorResponse` from the optional `/express` entry turns a failure into a status and a body: the error classes from `/errors` each map to their HTTP status.
 
 ```ts
 import type { Controller } from "@gijun19/ca-core/adapters";
-import { ConflictError } from "@gijun19/ca-core/errors";
-
-interface HttpResponse {
-  status: number;
-  body: unknown;
-}
+import { errorResponse, type HttpResponse } from "@gijun19/ca-core/express";
 
 class RegisterUserController implements Controller<
   RegisterUserInput,
@@ -276,39 +272,41 @@ class RegisterUserController implements Controller<
   async handle(input: RegisterUserInput): Promise<HttpResponse> {
     const result = await this.registerUser.execute(input);
 
-    if (result.isFail) {
-      const status = result.error instanceof ConflictError ? 409 : 400;
-      return { status, body: { error: result.error.message } };
-    }
+    if (result.isFail) return errorResponse(result.error);
 
     return { status: 201, body: { id: result.value.id.value } };
   }
 }
 ```
 
-The framework appears only at the edge, where the pieces are wired together. With Express:
+### 7. Wiring
+
+The framework appears only at the edge, where the pieces are put together. `toHandler` turns the controller into an Express route handler, and `errorHandler` answers for any `AppError` that was thrown instead of returned.
 
 ```ts
-import express from "express";
+import express, { type Express } from "express";
 import { EventDispatcher } from "@gijun19/ca-core/events";
+import { errorHandler, toHandler } from "@gijun19/ca-core/express";
 
-const events = new EventDispatcher();
-events.on<UserRegistered>("user.registered", (event) => {
-  console.log(`Welcome email queued for ${event.email}`);
-});
+function createApp(sendWelcomeEmail: (email: string) => void): Express {
+  const events = new EventDispatcher();
+  events.on<UserRegistered>("user.registered", (event) => {
+    sendWelcomeEmail(event.email);
+  });
 
-const controller = new RegisterUserController(
-  new RegisterUser(new InMemoryUserRepository(), events)
-);
+  const controller = new RegisterUserController(
+    new RegisterUser(new InMemoryUserRepository(), events)
+  );
 
-const app = express();
-app.use(express.json());
-
-app.post("/users", async (req, res) => {
-  const { status, body } = await controller.handle(req.body);
-  res.status(status).json(body);
-});
+  const app = express();
+  app.use(express.json());
+  app.post("/users", toHandler(controller));
+  app.use(errorHandler());
+  return app;
+}
 ```
+
+Not using Express? Skip the `/express` entry: a controller is a plain object, and calling `controller.handle(input)` from any router, queue consumer or CLI is one line.
 
 ## Reference
 
@@ -392,6 +390,35 @@ tags.getRemovedItems(); // ["ddd"]
 ### `Mapper` and `Controller` (`/adapters`)
 
 `Mapper<Domain, Persistence>` has `toDomain` and `toPersistence`. `Controller<Request, Response>` has `handle(request)`. Both are interfaces with no behaviour.
+
+### Express glue (`/express`)
+
+Needs Express 5 in your project; it is used for its types only, so this entry adds no code that loads Express.
+
+- `HttpResponse` is what a controller returns: `{ status, body?, headers? }`. `body` is sent as JSON; without one the response is empty.
+- `toHandler(controller, toInput?)` returns an Express route handler. `toInput(req)` builds the controller's input and defaults to `req.body`. Anything thrown goes to Express's error handling.
+- `statusFor(error, rules?)` returns the HTTP status for an error: 400 `ValidationError`, 401 `UnauthorizedError`, 403 `ForbiddenError`, 404 `NotFoundError`, 409 `ConflictError`, otherwise 500. Subclasses inherit their parent's status.
+- `errorResponse(error, rules?)` returns `{ status, body: { error: message } }`. A 500 always says `Internal Server Error`, so internals do not leak.
+- `errorHandler(rules?)` is error middleware that sends `errorResponse` for a thrown `AppError`. Other errors are bugs and pass through to the next error handler.
+
+To map your own errors, put rules in front of the defaults. The first matching rule wins:
+
+```ts
+import { AppError } from "@gijun19/ca-core";
+import {
+  defaultStatusRules,
+  errorHandler,
+  statusFor,
+  type StatusRule,
+} from "@gijun19/ca-core/express";
+
+class PaymentRequired extends AppError {}
+
+const rules: StatusRule[] = [[PaymentRequired, 402], ...defaultStatusRules];
+
+statusFor(new PaymentRequired("card declined"), rules); // 402
+app.use(errorHandler(rules));
+```
 
 ## License
 

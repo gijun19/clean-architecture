@@ -73,12 +73,13 @@ The [`ca-core` guide](./packages/ca-core/README.md) walks through a complete fea
 
 **Optional**, each from its own subpath:
 
-| Import                          | Export                                          | Purpose                                                   |
-| ------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
-| `@gijun19/ca-core/events`       | `EventDispatcher`                               | An in-process publisher for domain events.                |
-| `@gijun19/ca-core/errors`       | `NotFoundError`, `ConflictError`, and four more | Common failures, ready to map to HTTP statuses.           |
-| `@gijun19/ca-core/watched-list` | `WatchedList`                                   | A collection that tracks what was added and removed.      |
-| `@gijun19/ca-core/adapters`     | `Mapper`, `Controller`                          | Interfaces that give outer-layer adapters a common shape. |
+| Import                          | Export                                          | Purpose                                                                       |
+| ------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| `@gijun19/ca-core/events`       | `EventDispatcher`                               | An in-process publisher for domain events.                                    |
+| `@gijun19/ca-core/errors`       | `NotFoundError`, `ConflictError`, and four more | Common failures, ready to map to HTTP statuses.                               |
+| `@gijun19/ca-core/watched-list` | `WatchedList`                                   | A collection that tracks what was added and removed.                          |
+| `@gijun19/ca-core/adapters`     | `Mapper`, `Controller`                          | Interfaces that give outer-layer adapters a common shape.                     |
+| `@gijun19/ca-core/express`      | `toHandler`, `errorHandler`, and three more     | Glue for Express 5: controllers as route handlers, failures as HTTP statuses. |
 
 Deliberately left out: a dependency-injection container, CQRS buses, the specification pattern, unit of work and pagination helpers. Each is a framework-sized opinion.
 
