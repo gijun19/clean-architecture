@@ -6,6 +6,9 @@ const app = createApp({
   sendWelcomeEmail: (email) => {
     console.log(`Welcome email queued for ${email}`);
   },
+  audit: (entry) => {
+    console.log(`audit: ${entry}`);
+  },
 });
 
 app.listen(port, () => {

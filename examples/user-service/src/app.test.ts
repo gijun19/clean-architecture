@@ -7,12 +7,17 @@ describe("user-service over HTTP", () => {
   let server: Server;
   let url: string;
   let welcomed: string[];
+  let audited: string[];
 
   beforeEach(async () => {
     welcomed = [];
+    audited = [];
     const app = createApp({
       sendWelcomeEmail: (email) => {
         welcomed.push(email);
+      },
+      audit: (entry) => {
+        audited.push(entry);
       },
     });
     server = app.listen(0);
@@ -46,6 +51,63 @@ describe("user-service over HTTP", () => {
       id,
       email: "ada@example.com",
       name: "Ada",
+      roles: [],
+    });
+  });
+
+  describe("roles", () => {
+    const assign = (id: string, body: unknown) =>
+      fetch(`${url}/users/${id}/roles`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+    const registered = async () => {
+      const created = await register({ email: "ada@example.com", name: "Ada" });
+      return ((await created.json()) as { id: string }).id;
+    };
+
+    it("replaces a user's roles and audits only what changed", async () => {
+      const id = await registered();
+
+      const first = await assign(id, { roles: ["viewer", "editor"] });
+      const second = await assign(id, { roles: ["editor", "admin"] });
+      const unchanged = await assign(id, { roles: ["admin", "editor"] });
+
+      expect(first.status).toBe(200);
+      expect(await second.json()).toMatchObject({ roles: ["editor", "admin"] });
+      expect(unchanged.status).toBe(200);
+      expect(audited).toEqual([
+        `user ${id} granted [viewer,editor] revoked []`,
+        `user ${id} granted [admin] revoked [viewer]`,
+      ]);
+
+      const fetched = await fetch(`${url}/users/${id}`);
+
+      expect(await fetched.json()).toMatchObject({
+        roles: ["editor", "admin"],
+      });
+    });
+
+    it.each([
+      [{ roles: ["root"] }, "role must be one of: admin, editor, viewer"],
+      [{ roles: "admin" }, "roles must be a list"],
+      [{}, "roles must be a list"],
+    ])("answers 400 for the body %j", async (body, error) => {
+      const id = await registered();
+
+      const response = await assign(id, body);
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error });
+      expect(audited).toEqual([]);
+    });
+
+    it("answers 404 for an unknown user", async () => {
+      const response = await assign("does-not-exist", { roles: ["admin"] });
+
+      expect(response.status).toBe(404);
     });
   });
 
