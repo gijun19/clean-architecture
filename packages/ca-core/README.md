@@ -367,25 +367,29 @@ Abstract base class extending `Error`. Its `name` is the concrete class name, an
 
 ### `WatchedList<Item>` (`/watched-list`)
 
-An abstract collection for an aggregate's children. It records which items were added and which were removed since it was loaded, so a repository can write only the difference. Implement `compareItems` to say when two items are the same.
+A collection for an aggregate's children. It remembers what it held when it was loaded, so a repository can write only the difference.
 
 ```ts
 import { WatchedList } from "@gijun19/ca-core/watched-list";
 
-class Tags extends WatchedList<string> {
-  compareItems(a: string, b: string): boolean {
-    return a === b;
-  }
-}
-
-const tags = new Tags(["ddd"]);
+const tags = new WatchedList(["ddd", "node"]);
 tags.add("typescript");
 tags.remove("ddd");
 
-tags.getItems(); // ["typescript"]
-tags.getNewItems(); // ["typescript"]
-tags.getRemovedItems(); // ["ddd"]
+tags.items; // ["node", "typescript"]
+tags.added; // ["typescript"]
+tags.removed; // ["ddd"]
+
+// In the repository: insert `added`, delete `removed`, then
+tags.commit();
+tags.hasChanges; // false
 ```
+
+- `items`, `added` and `removed` are read-only copies; `size`, `has(item)` and `hasChanges` answer the obvious questions.
+- `add(item)` ignores an item that is already there. `remove(item)` ignores one that is not.
+- `replace(items)` makes the list hold exactly those items and reports only the real difference.
+- `commit()` accepts the current items as the new baseline.
+- Two items are the same when they are identical or when the first has an `equals` method that accepts the second, so primitives, entities and value objects work as they are. For anything else, extend the class and override the protected `isSame(a, b)`.
 
 ### `Mapper` and `Controller` (`/adapters`)
 

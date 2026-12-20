@@ -1,95 +1,93 @@
-export abstract class WatchedList<T> {
-  public currentItems: T[];
-  private initial: T[];
-  private new: T[];
-  private removed: T[];
+/**
+ * A collection for an aggregate's children that remembers what it held when
+ * it was loaded, so a repository can write only the difference: insert
+ * `added`, delete `removed`, then `commit()`.
+ *
+ * Items are the same when they are identical (`===`) or when the first has
+ * an `equals` method that accepts the second, which covers primitives,
+ * entities and value objects. Override `isSame` for anything else.
+ */
+export class WatchedList<T> {
+  private initial: T[] = [];
+  private current: T[] = [];
 
-  constructor(initialItems?: T[]) {
-    this.currentItems = initialItems ? [...initialItems] : [];
-    this.initial = initialItems ? [...initialItems] : [];
-    this.new = [];
-    this.removed = [];
+  constructor(initial: Iterable<T> = []) {
+    this.replace(initial);
+    this.commit();
   }
 
-  abstract compareItems(a: T, b: T): boolean;
-
-  public getItems(): T[] {
-    return this.currentItems;
+  /** The items now in the list, in the order they were added. */
+  get items(): readonly T[] {
+    return [...this.current];
   }
 
-  public getNewItems(): T[] {
-    return this.new;
+  /** Items in the list now that were not there at the last commit. */
+  get added(): readonly T[] {
+    return this.current.filter((item) => !this.includes(this.initial, item));
   }
 
-  public getRemovedItems(): T[] {
-    return this.removed;
+  /** Items that were there at the last commit and are gone now. */
+  get removed(): readonly T[] {
+    return this.initial.filter((item) => !this.includes(this.current, item));
   }
 
-  private isCurrentItem(item: T): boolean {
-    return (
-      this.currentItems.filter((v: T) => this.compareItems(item, v)).length !==
-      0
-    );
+  get size(): number {
+    return this.current.length;
   }
 
-  private isNewItem(item: T): boolean {
-    return this.new.filter((v: T) => this.compareItems(item, v)).length !== 0;
+  get hasChanges(): boolean {
+    return this.added.length > 0 || this.removed.length > 0;
   }
 
-  private isRemovedItem(item: T): boolean {
-    return (
-      this.removed.filter((v: T) => this.compareItems(item, v)).length !== 0
-    );
+  has(item: T): boolean {
+    return this.includes(this.current, item);
   }
 
-  private removeFromNew(item: T): void {
-    this.new = this.new.filter((v) => !this.compareItems(v, item));
+  /** Adds the item unless one that is the same is already in the list. */
+  add(item: T): void {
+    if (!this.has(item)) this.current.push(item);
   }
 
-  private removeFromCurrent(item: T): void {
-    this.currentItems = this.currentItems.filter(
-      (v) => !this.compareItems(item, v)
-    );
+  remove(item: T): void {
+    this.current = this.current.filter((other) => !this.isSame(other, item));
   }
 
-  private removeFromRemoved(item: T): void {
-    this.removed = this.removed.filter((v) => !this.compareItems(item, v));
+  /**
+   * Makes the list hold exactly these items. Items that are already in the
+   * list stay as they are, so only the real difference shows up in `added`
+   * and `removed`.
+   */
+  replace(items: Iterable<T>): void {
+    const wanted = [...items];
+    this.current = this.current.filter((item) => this.includes(wanted, item));
+    for (const item of wanted) this.add(item);
   }
 
-  private wasAddedInitially(item: T): boolean {
-    return (
-      this.initial.filter((v: T) => this.compareItems(item, v)).length !== 0
-    );
+  /**
+   * Accepts the current items as the new baseline. Call it once the changes
+   * have been saved; `added` and `removed` are empty afterwards.
+   */
+  commit(): void {
+    this.initial = [...this.current];
   }
 
-  public exists(item: T): boolean {
-    return this.isCurrentItem(item);
+  /** Decides whether two items are the same item. */
+  protected isSame(a: T, b: T): boolean {
+    return a === b || (hasEquals(a) && a.equals(b));
   }
 
-  public add(item: T): void {
-    if (this.isRemovedItem(item)) {
-      this.removeFromRemoved(item);
-    }
-
-    if (!this.isNewItem(item) && !this.wasAddedInitially(item)) {
-      this.new.push(item);
-    }
-
-    if (!this.isCurrentItem(item)) {
-      this.currentItems.push(item);
-    }
+  private includes(items: readonly T[], item: T): boolean {
+    return items.some((other) => this.isSame(other, item));
   }
+}
 
-  public remove(item: T): void {
-    this.removeFromCurrent(item);
-
-    if (this.isNewItem(item)) {
-      this.removeFromNew(item);
-      return;
-    }
-
-    if (this.wasAddedInitially(item) && !this.isRemovedItem(item)) {
-      this.removed.push(item);
-    }
-  }
+function hasEquals(
+  value: unknown
+): value is { equals(other: unknown): boolean } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "equals" in value &&
+    typeof value.equals === "function"
+  );
 }

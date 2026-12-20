@@ -77,7 +77,7 @@ Nothing in the API is frozen. `0.1.0` is unpublished, and the maintainer has sai
 - `ValueObject` freezes a copy of its props, not the caller's object. Equality is one level deep: primitives by value, `Date` by timestamp, nested `ValueObject` by `equals`, everything else by reference.
 - `AggregateRoot` only records events. Delivery is the caller's job after saving (`pullDomainEvents()`, or `EventDispatcher.dispatchFrom`). There is no global dispatcher and there must not be one.
 - `Repository`, `UseCase`, `Mapper`, `Controller` and `DomainEvent` are interfaces, not abstract classes: they have no behaviour to inherit.
-- `WatchedList` copies its initial items, and only reports an item as removed if it was in the initial set.
+- `WatchedList` is a concrete class that keeps two arrays, the baseline and the current items, and derives `added` and `removed` from them on demand; there is no separate bookkeeping to get out of step. It copies what it is given and hands out copies. Sameness is `===` or the first item's `equals`, overridable through the protected `isSame`. It duck-types `equals` and does not import `domain/`.
 - Source uses erasable TypeScript only (`erasableSyntaxOnly`): no parameter properties, enums or namespaces, so files run under Node's type stripping.
 
 ## README examples
