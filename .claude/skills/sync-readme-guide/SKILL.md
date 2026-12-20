@@ -19,7 +19,7 @@ The seven code blocks of the "registering a user" guide in `packages/ca-core/REA
 
 ## Loose snippets (not covered by a test)
 
-`AGENTS.md`, under "README examples", lists the snippets no test covers. Re-verify each one whenever the API it uses changes:
+`packages/ca-core/AGENTS.md`, under "README examples", lists the snippets no test covers. Re-verify each one whenever the API it uses changes:
 
 1. `pnpm build`, so the package can import itself.
 2. Put the snippet in a temporary file under `packages/ca-core/src/`, importing from `@gijun19/ca-core`, with the minimum extra declarations needed to make it self-contained.

@@ -14,7 +14,7 @@ Apply the scope rule from `AGENTS.md`:
 3. If it needs a runtime dependency, it does not belong in `ca-core`. Stop and ask the maintainer. (Framework glue that imports the framework for types only can be a subpath; see the scope rule.)
 4. If it is on the out-of-scope list (DI container, CQRS buses, specification, unit of work, pagination), stop and ask the maintainer.
 
-Check "Design decisions to preserve" in `AGENTS.md` before changing an existing block.
+Check "Design decisions to preserve" in `packages/ca-core/AGENTS.md` before changing an existing block.
 
 ## 2. Write it
 
@@ -33,14 +33,14 @@ Check "Design decisions to preserve" in `AGENTS.md` before changing an existing 
 
 - Existing entry: add the export to that entry's `index.ts` and to the pinned list in `packages/ca-core/src/index.test.ts`.
 - New entry, four edits: `entry` in `packages/ca-core/tsdown.config.ts`, `exports` in `packages/ca-core/package.json`, a new block in `src/index.test.ts`, and the `layers()` list in the root `eslint.config.js`.
-- After changing `exports` or the build config, from `packages/ca-core` run `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`. The two expected attw results are listed in `AGENTS.md`.
+- After changing `exports` or the build config, from `packages/ca-core` run `pnpm dlx publint` and `pnpm dlx @arethetypeswrong/cli --pack .`. The two expected attw results are listed in `packages/ca-core/AGENTS.md`.
 
 ## 5. Document it
 
 - Add it to the building-blocks lists in the root `README.md` and the reference in `packages/ca-core/README.md`.
 - If the change touches code shown in a README, follow the `sync-readme-guide` skill.
 - Changelog: while `0.1.0` is unpublished, edit the `0.1.0` entry in `packages/ca-core/CHANGELOG.md` directly. After the first publish, write a `.changeset/*.md` file by hand instead (the `pnpm changeset` prompt hangs in a non-interactive shell).
-- Update `AGENTS.md` if the layout, a design decision or the known state changed.
+- Update `packages/ca-core/AGENTS.md` if the entries or a design decision changed.
 
 ## 6. Verify
 

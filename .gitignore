@@ -353,3 +353,5 @@ $RECYCLE.BIN/
 
 #####=== Claude Code ===#####
 .claude/settings.local.json
+_work/STATUS.md
+_work/LOG.md
